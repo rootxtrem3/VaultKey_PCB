@@ -39,8 +39,8 @@ hole, courtyard, connectivity, and copper-edge checks remain enabled.
 ## Mechanical definition
 
 - Overall coordinate bounds: `X=0..112.5 mm`, `Y=0..50.0 mm`.
-- Main body: `X=12.0..112.5 mm`, **100.5 x 50.0 mm**.
-- USB-A tongue: `X=0..12.0 mm`, `Y=19.0..31.0 mm`, with 0.5 mm 45-degree
+- Main body: `X=16.0..112.5 mm`, **96.5 x 50.0 mm**.
+- USB-A tongue: `X=0..16.0 mm`, `Y=19.0..31.0 mm`, with 0.5 mm 45-degree
   tip chamfers.
 - Four 2.7 mm NPTH mounting holes:
   - H1 `(16.0, 3.5)`
@@ -69,7 +69,7 @@ their locked source coordinates. See
 - C9 provides local post-fuse USB input bypassing.
 - D1 is an active-high MCU status LED driven by GPIO1 through R5 (1 kΩ).
 - J1 is a true front-copper PCB-edge USB-A plug. The four contacts lie on the
-  `X=0..12 mm` tongue. With the insertion tip facing left, top-to-bottom order
+  `X=0..16 mm` tongue. With the insertion tip facing left, top-to-bottom order
   is GND, D+, D-, VBUS. The connector pads run toward the body in +X. VBUS/GND are
   7.0 mm long; D-/D+ are recessed to 6.0 mm for make-first/break-last mating.
 - Copper-zone fill and silkscreen are excluded from the complete mating tongue.

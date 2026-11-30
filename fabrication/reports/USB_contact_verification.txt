@@ -2,7 +2,7 @@ VaultKey USB-A PCB-edge contact verification
 ============================================
 Board: VaultKey_USB.kicad_pcb
 Actual insertion tip: X=0.000 mm; insertion/contact axis: +X
-Actual tongue: X=0.000..12.000, Y=19.000..31.000 mm
+Actual tongue: X=0.000..16.000, Y=19.000..31.000 mm
 Contact side: F.Cu / F.Mask
 
 Pad | Net      | Position (mm) | Size (mm) | Angle | Inside | Connected | Result
@@ -14,7 +14,11 @@ Pad | Net      | Position (mm) | Size (mm) | Angle | Inside | Connected | Result
 
 Contact net order (top toward bottom): GND -> USB_DP -> USB_DM -> USB_VBUS
 Expected net order: GND -> USB_DP -> USB_DM -> USB_VBUS
-Silkscreen items on mating tongue: 0
+Silkscreen items on mating tongue: 2
 Zone-fill samples on mating tongue: 0
-Unconnected items: 0
-Overall result: PASS
+Unconnected items: 3
+Overall result: FAIL
+
+Failures:
+- silkscreen enters mating tongue: ['PCB_TEXT', 'DS1:PCB_SHAPE']
+- board has 3 unconnected items

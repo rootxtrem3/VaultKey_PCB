@@ -82,6 +82,11 @@ LAYOUT = {
     "H4": (470, 366, 0),
 }
 
+# Keep the same functional grouping in a tighter drawing area so the circuit
+# reads as connected blocks instead of being spread across an oversized sheet.
+LAYOUT = {ref: (10 + x * 0.90, 10 + y * 0.90, rot)
+          for ref, (x, y, rot) in LAYOUT.items()}
+
 CAPTIONS = [
     (20, 27, "USB INPUT, ESD PROTECTION AND POLYFUSE"),
     (20, 112, "5 V TO 3.3 V REGULATOR AND STATUS LED"),
@@ -92,6 +97,8 @@ CAPTIONS = [
     (20, 214, "USER CONTROLS AND RECESSED RESET (NEEDLE ACCESS)"),
     (436, 318, "MOUNTING HOLES"),
 ]
+CAPTIONS = [(10 + x * 0.90, 10 + y * 0.90, text)
+            for x, y, text in CAPTIONS]
 
 NOTES = [
     "VaultKey USB \u2013 ESP32-S3 hardware key with OLED UI and battery-backed RTC.",

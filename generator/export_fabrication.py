@@ -73,7 +73,7 @@ def validate_and_report() -> None:
     ys = [p.y / 1e6 for p in edge_points]
     actual = (max(xs) - min(xs), max(ys) - min(ys))
     if any(abs(a - b) > 1e-6 for a, b in zip(actual, (design.BOARD_W, design.BOARD_H))):
-        raise RuntimeError(f"board dimensions are {actual}, expected 112.5 x 50.0 mm")
+        raise RuntimeError(f"board dimensions are {actual}, expected {design.BOARD_W} x {design.BOARD_H} mm")
     if board.GetConnectivity().GetUnconnectedCount(False) != 0:
         raise RuntimeError("PCB has unconnected items")
 
@@ -213,8 +213,8 @@ def write_notes_and_archive() -> None:
 ==============================
 
 Board outline: 112.500 mm x 50.000 mm overall.
-Main body: X=12.000..112.500 mm, 100.500 mm x 50.000 mm.
-USB-A tongue: X=0.000..12.000 mm, Y=19.000..31.000 mm with 0.5 mm tip chamfers.
+Main body: X=16.000..112.500 mm, 96.500 mm x 50.000 mm.
+USB-A tongue protrusion: 16.000 mm, X=0.000..16.000 mm, Y=19.000..31.000 mm with 0.5 mm tip chamfers.
 Stackup: 2-layer, 1.6 mm finished FR4, 1 oz copper unless the fabricator requires otherwise.
 Finish: standard ENIG is specified for this low-cycle prototype; hard gold is
 not required. Verify the fabricator's edge-plating process and insertion life.
@@ -228,13 +228,13 @@ Mounting holes: 2.7 mm NPTH at (16,3.5), (15,47), (108.5,3.5), (108,46) mm.
 
 USB-A PCB-edge contacts
 -----------------------
-Contact side: front copper/front mask. Tongue: X=0..12 mm, Y=19..31 mm.
+Contact side: front copper/front mask. Tongue protrusion: 16 mm; X=0..16 mm, Y=19..31 mm.
 Pad 4 GND:      center (4.5,21.5), 7.0 x 1.4 mm.
 Pad 3 USB_DP:   center (4.5,24.0), 6.0 x 1.2 mm.
 Pad 2 USB_DM:   center (4.5,26.0), 6.0 x 1.2 mm.
 Pad 1 USB_VBUS: center (4.5,28.5), 7.0 x 1.4 mm.
 Top-to-bottom order, insertion tip facing left: GND, D+, D-, VBUS.
-No silkscreen or zone fill is permitted on the 12 x 12 mm mating tongue.
+No silkscreen or zone fill is permitted on the 16 x 12 mm USB tongue.
 The specified stackup remains 1.6 mm; confirm retention in the target port.
 
 Important assembly notes

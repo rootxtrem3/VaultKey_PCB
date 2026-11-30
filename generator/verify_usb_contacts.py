@@ -19,7 +19,7 @@ EXPECTED = {
     "3": ("USB_DP",   (4.5, 24.0), (6.0, 1.2)),
     "4": ("GND",      (4.5, 21.5), (7.0, 1.4)),
 }
-TONGUE = (0.0, 12.0, 19.0, 31.0)  # xmin, xmax, ymin, ymax
+TONGUE = (0.0, 16.0, 19.0, 31.0)  # xmin, xmax, ymin, ymax
 
 
 def mm(value: int) -> float:
@@ -46,7 +46,7 @@ def main() -> None:
     failures = []
     rows = []
 
-    # Verify the actual outline defines a left-facing 12 x 12 mm tongue.
+    # Verify the actual outline defines a left-facing 16 x 12 mm tongue.
     edge_pairs = set()
     for edge in board.GetDrawings():
         if edge.GetLayer() != pcbnew.Edge_Cuts:
@@ -57,8 +57,8 @@ def main() -> None:
         edge_pairs.add((p, q))
         edge_pairs.add((q, p))
     required_edges = [
-        ((0.5, 19.0), (12.0, 19.0)),
-        ((12.0, 31.0), (0.5, 31.0)),
+        ((0.5, 19.0), (16.0, 19.0)),
+        ((16.0, 31.0), (0.5, 31.0)),
         ((0.0, 30.5), (0.0, 19.5)),
     ]
     if not all(pair in edge_pairs for pair in required_edges):
@@ -125,7 +125,7 @@ def main() -> None:
                         f"J1.{number} overlaps {fp.GetReference()}.{pad.GetNumber()}"
                     )
 
-    # No silkscreen item may enter the 12 x 12 mm mating tongue.
+    # No silkscreen item may enter the 16 x 12 mm mating tongue.
     tongue_box = (TONGUE[0], TONGUE[2], TONGUE[1], TONGUE[3])
     silk_hits = []
     for item in board.GetDrawings():
@@ -183,7 +183,7 @@ def main() -> None:
         "============================================",
         f"Board: {BOARD.name}",
         "Actual insertion tip: X=0.000 mm; insertion/contact axis: +X",
-        "Actual tongue: X=0.000..12.000, Y=19.000..31.000 mm",
+        "Actual tongue: X=0.000..16.000, Y=19.000..31.000 mm",
         "Contact side: F.Cu / F.Mask",
         "",
         "Pad | Net      | Position (mm) | Size (mm) | Angle | Inside | Connected | Result",

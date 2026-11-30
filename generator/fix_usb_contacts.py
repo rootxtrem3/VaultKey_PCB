@@ -58,8 +58,8 @@ def main() -> None:
     outline = keepout.Outline()
     outline.RemoveAllContours()
     outline.NewOutline()
-    for x, y in ((0.0, 19.0), (12.0, 19.0),
-                 (12.0, 31.0), (0.0, 31.0)):
+    for x, y in ((0.0, 19.0), (16.0, 19.0),
+                 (16.0, 31.0), (0.0, 31.0)):
         outline.Append(pcbnew.FromMM(x), pcbnew.FromMM(y))
 
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())

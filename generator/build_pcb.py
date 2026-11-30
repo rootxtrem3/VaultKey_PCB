@@ -200,18 +200,18 @@ def add_edge_keepouts(board: pcbnew.BOARD) -> None:
     d = 0.75
     strips = [
         # top
-        (12.0, 0.0, 112.5, d),
+        (16.0, 0.0, 112.5, d),
         # bottom
-        (12.0, 50.0 - d, 112.5, 50.0),
+        (16.0, 50.0 - d, 112.5, 50.0),
         # right
         (112.5 - d, 0.0, 112.5, 50.0),
         # left, above the USB tongue
-        (12.0, 0.0, 12.0 + d, 19.0),
+        (16.0, 0.0, 16.0 + d, 19.0),
         # left, below the USB tongue
-        (12.0, 31.0, 12.0 + d, 50.0),
+        (16.0, 31.0, 16.0 + d, 50.0),
         # tongue, top and bottom
-        (0.0, 19.0, 12.0, 19.0 + d),
-        (0.0, 31.0 - d, 12.0, 31.0),
+        (0.0, 19.0, 16.0, 19.0 + d),
+        (0.0, 31.0 - d, 16.0, 31.0),
         # tongue tip
         (0.0, 19.0, d, 31.0),
     ]
@@ -240,7 +240,7 @@ def add_gnd_zones(board: pcbnew.BOARD,
     # unconnected.  The back pour still covers the whole outline, so the tongue
     # keeps a solid ground reference on the opposite side.
     main_body = [
-        (12.0, 0.0), (112.5, 0.0), (112.5, 50.0), (12.0, 50.0),
+        (16.0, 0.0), (112.5, 0.0), (112.5, 50.0), (16.0, 50.0),
     ]
     outlines = {
         pcbnew.F_Cu: main_body,
@@ -272,7 +272,7 @@ def add_usb_gnd_stitch(board: pcbnew.BOARD,
     """Tie the USB shell/ground finger into the main ground pour.
 
     J1 pad 1 is the USB-A ground contact on the tongue. The front pour starts
-    at the main-body edge (x = 12 mm), so a short 0.5 mm track and a via carry
+    at the main-body edge (x = 16 mm), so a short 0.5 mm track and a via carry
     that finger to both ground planes.
     """
     track = pcbnew.PCB_TRACK(board)
@@ -298,7 +298,7 @@ def add_keepouts(board: pcbnew.BOARD) -> None:
     """Keep copper pours off the complete USB-A mating tongue.
 
     Routed, solder-mask-covered signals remain allowed. Zone fill is excluded
-    from X=0..12 mm so J1 is the only exposed mating copper.
+    from X=0..16 mm so J1 is the only exposed mating copper.
     """
     zone = pcbnew.ZONE(board)
     zone.SetIsRuleArea(True)
@@ -312,7 +312,7 @@ def add_keepouts(board: pcbnew.BOARD) -> None:
     outline = zone.Outline()
     outline.NewOutline()
     for x, y in [
-        (0.0, 19.0), (12.0, 19.0), (12.0, 31.0), (0.0, 31.0),
+        (0.0, 19.0), (16.0, 19.0), (16.0, 31.0), (0.0, 31.0),
     ]:
         outline.Append(mm(x), mm(y))
     board.Add(zone)

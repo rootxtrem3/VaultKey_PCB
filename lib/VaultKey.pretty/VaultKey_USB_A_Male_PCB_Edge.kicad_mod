@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "USB Type-A male PCB edge tongue, 12 x 12 mm, 1.6 mm FR4, hard-gold edge contacts")
+	(descr "USB Type-A male PCB edge tongue, 16 x 12 mm, 1.6 mm FR4, hard-gold edge contacts")
 	(tags "USB USB-A edge connector male")
 	(property "Reference" "J"
 		(at -3.5 8 0)
