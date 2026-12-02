@@ -1,0 +1,8 @@
+[submodule "firmware"]
+	path = firmware
+	url = https://github.com/rootxtrem3/VaultKey_Firmware.git
+	branch = main
+[submodule "companion"]
+	path = companion
+	url = https://github.com/rootxtrem3/VaultKey_Companion.git
+	branch = main

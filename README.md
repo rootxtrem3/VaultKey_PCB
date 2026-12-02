@@ -193,5 +193,11 @@ with the Gerber archive.
 Detailed USB pad measurements and connectivity checks are recorded in
 `fabrication/reports/USB_contact_verification.txt`.
 
-![The Firmware](https://github.com/rootxtrem3/VaultKey_Firmware)
-![The Companion App](https://github.com/rootxtrem3/VaultKey_Companion)
+## Related software projects
+
+- [`firmware/`](firmware/): VaultKey device firmware.
+- [`companion/`](companion/): desktop and CLI companion application.
+
+Clone this repository with `git clone --recurse-submodules` to fetch both
+projects. For an existing checkout, run `git submodule update --init --recursive`.
+The submodule entries pin the exact revisions included in this repository.
