@@ -1,0 +1,39 @@
+"References","Value","Footprint","Description","Quantity","DNP"
+"BT1","CR2032","Battery:BatteryHolder_Keystone_1058_1x2032","Keystone 1058 low-profile slot-style CR2032 holder","1",""
+"C1,C3","10uF","Capacitor_SMD:C_1206_3216Metric","ESP32 bulk decoupling,Regulator input capacitor","2",""
+"C2","22uF","Capacitor_SMD:C_1206_3216Metric","Regulator output capacitor","1",""
+"C4,C6-C8","100nF","Capacitor_SMD:C_0805_2012Metric","DS1307 VCC bypass,EN RC delay capacitor,ESP32 local decoupling,OLED VIN bypass","4",""
+"C5","100pF","Capacitor_SMD:C_0805_2012Metric","PCA9306 VREF2/EN filter capacitor","1",""
+"C9","1uF","Capacitor_SMD:C_0805_2012Metric","USB VBUS input bypass","1",""
+"D1","GREEN","LED_SMD:LED_0805_2012Metric","GPIO-controlled green status LED (pad 1 cathode)","1",""
+"DS1","Adafruit_SSD1306_128x64","VaultKey:Adafruit_SSD1306_NoMountingHoles","Adafruit 1.3 inch 128x64 I2C OLED breakout","1",""
+"F1","0.5A_Polyfuse","Fuse:Fuse_1206_3216Metric","Resettable 0.5 A USB input fuse","1",""
+"J1","USB_A_MALE_EDGE","VaultKey:VaultKey_USB_A_Male_PCB_Edge","USB 2.0 Type-A male edge connector","1",""
+"R1-R4","4.7k","Resistor_SMD:R_0805_2012Metric","3.3 V SCL pull-up,3.3 V SDA pull-up,5 V SCL pull-up,5 V SDA pull-up","4",""
+"R5","1k","Resistor_SMD:R_0805_2012Metric","Status LED current limiter","1",""
+"R6,R7","10k","Resistor_SMD:R_0805_2012Metric","BOOT/GPIO0 pull-up,EN pull-up","2",""
+"R8","200k","Resistor_SMD:R_0805_2012Metric","PCA9306 VREF2/EN bias resistor (TI recommended)","1",""
+"SW1","UP","Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm","Navigation up","1",""
+"SW2","DOWN","Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm","Navigation down","1",""
+"SW3","SELECT","Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm","Navigation select","1",""
+"SW4","BACK","Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm","Navigation back","1",""
+"SW5","RESET","Button_Switch_SMD:SW_Push_1P1T_NO_Vertical_Wuerth_434133025816","Recessed EN/reset switch, needle access only","1",""
+"TP1","BOOT_RECOVERY","TestPoint:TestPoint_2Pads_Pitch2.54mm_Drill0.8mm","Bridge BOOT to GND during reset for ROM recovery","1",""
+"U1","ESP32-S3-WROOM-1U","RF_Module:ESP32-S3-WROOM-1U","ESP32-S3 Wi-Fi/BLE module with external antenna","1",""
+"U2","DS1307+","Package_DIP:DIP-8_W7.62mm","I2C real-time clock","1",""
+"U3","AMS1117-3.3","Package_TO_SOT_SMD:SOT-223-3_TabPin2","1 A low-dropout 3.3 V regulator","1",""
+"U4","PCA9306","Package_SO:TSSOP-8_3x3mm_P0.65mm","Bidirectional I2C level translator, 3.3 V to 5 V","1",""
+"U5","USBLC6-2SC6","Package_TO_SOT_SMD:SOT-23-6","USB ESD protection array","1",""
+"X1","32.768kHz","Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm","RTC crystal","1",""
+MECH-001,LOWER_HOUSING,3DPrint:PLA,Lower enclosure housing; FDM printed in PLA per case/manufacturing/PRINT_SETTINGS.md,1,
+MECH-002,UPPER_LID,3DPrint:PLA,"Upper enclosure lid with OLED window seat, engraved VAULTKEY brand and control apertures",1,
+MECH-003,NAVIGATION_BUTTON_CAPS,3DPrint:PLA,"UP, DOWN, SELECT and BACK functional button caps",4,
+MECH-004,BATTERY_ACCESS_DOOR,3DPrint:PLA,Flush underside CR2032 battery service door with snap-fit flexures,1,
+MECH-005,LED_LIGHT_PIPE,3DPrint:PLA_Clear,Translucent light pipe for the status LED; clear filament optical performance is process-dependent,1,
+HWR-001,DISC_MAGNET_4x2,Magnet:NdFeB_Disc_4x2mm,Concealed neodymium disc magnets for the magnetic lid closure; pair and verify polarity before bonding,8,
+HWR-002,M2.5x6_SELF_TAPPING,Fastener:M2.5x6_PanHead,Pan-head plastic self-tapping screws for PCB mounting into PLA pilot bores; no brass inserts,4,
+OPT-001,OLED_WINDOW_1.0,Sheet:Clear_PMMA_1.0mm,Clear removable acrylic window; nominal cut size 31.40 x 17.40 mm with R1.1 mm corners,1,
+USB-001,USB_CONTACT_HOOD,SheetMetal:Stainless_0.25mm,Formed upper stainless contact hood with four individual contact windows; deburr and radius insertion edges,1,
+USB-002,USB_BACKING_PLATE,SheetMetal:Stainless_0.25mm,Lower stainless backing plate for the custom USB-A PCB tongue protector,1,
+USB-003,USB_INSULATING_SPACER,Sheet:FR4_or_PET_0.45mm,Non-conductive 0.45 mm insulating spacer between the PCB and metal backing plate,1,
+ADH-001,NON_CONDUCTIVE_ADHESIVE,Adhesive:NonConductive_Epoxy,Small amount of non-conductive adhesive to retain concealed magnets after polarity verification,1,

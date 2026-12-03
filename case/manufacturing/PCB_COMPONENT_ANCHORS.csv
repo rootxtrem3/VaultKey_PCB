@@ -1,0 +1,19 @@
+Reference,Description,KiCad_X_mm,KiCad_Y_mm,STEP_Matched_X_mm,STEP_Matched_Y_mm,Notes
+J1,USB-A male edge footprint,11.0000,25.0000,Not applicable,Not applicable,Footprint rotation -90 degrees; 12 mm exposed insertion projection at case nose X=12
+H1,2.7 mm NPTH mounting hole,19.1339,3.5000,19.1339,3.5000,Updated board footprint centre
+H2,2.7 mm NPTH mounting hole,18.1339,47.0000,18.1339,47.0000,Updated board footprint centre
+H3,2.7 mm NPTH mounting hole,111.6339,3.5000,111.6339,3.5000,Updated board footprint centre
+H4,2.7 mm NPTH mounting hole,111.1339,46.0000,111.1339,46.0000,Updated board footprint centre
+SW1,UP tactile switch,89.6339,12.0000,89.6339,12.0000,6 x 6 x 5 mm
+SW2,DOWN tactile switch,90.1339,33.5000,90.1339,33.5000,6 x 6 x 5 mm
+SW3,SELECT tactile switch,98.1339,22.0000,98.1339,22.0000,6 x 6 x 5 mm
+SW4,BACK tactile switch,80.6339,22.0000,80.6339,22.0000,6 x 6 x 5 mm
+SW5,RESET tactile switch,107.1339,13.5000,107.1339,13.5000,4.2 x 3.2 x 2.5 mm; pinhole only
+BT1,Keystone 1058 CR2032 holder,99.1339,18.0000,99.1339,18.0000,Bottom-side holder; STEP envelope verified
+DS1,Adafruit SSD1306 OLED module,26.2219,16.0000,35.1119,30.7300,STEP envelope centre includes model offset; actual display window datum uses footprint silk geometry
+U1,ESP32-S3-WROOM-1U,65.1339,37.5000,65.1339,40.0000,STEP model has a 2.5 mm Y envelope offset
+U2,DS1307 RTC DIP-8,67.7189,3.5450,71.5289,7.3550,STEP model envelope includes local body offset
+U3,AMS1117-3.3 regulator,30.1339,7.0000,30.1339,7.0000,SOT-223
+U4,PCA9306 level translator,81.1339,7.0000,81.1339,7.0000,TSSOP-8
+U5,USBLC6-2SC6 ESD,20.1339,25.0500,20.1339,25.0500,Bottom side
+D1,Green status LED,54.6339,3.5000,54.6339,3.5000,0805

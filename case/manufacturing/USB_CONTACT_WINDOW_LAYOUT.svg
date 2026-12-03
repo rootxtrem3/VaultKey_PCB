@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="120mm" viewBox="0 0 180 120">
+<rect width="180" height="120" fill="#fff"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#151515">
+  <text x="8" y="9" font-size="5.2" font-weight="bold">VAULTKEY — USB TOP HOOD / CONTACT-WINDOW PLAN</text>
+  <text x="8" y="15" font-size="3.4">Plan view; drawing geometry is schematic, dimensions in the table are authoritative.</text>
+</g>
+<!-- 5 drawing units per millimetre; PCB coordinate origin X=0, Y=19. -->
+<g transform="translate(35,25) scale(5)" stroke="#151515" stroke-width="0.07" fill="none">
+  <path d="M0.5 0 L13.6 0 L14.1 0.5 L14.1 11.5 L13.6 12 L0.5 12 L0 11.5 L0 0.5 Z"/>
+  <rect x="5.1" y="1.6" width="1.8" height="7.4" rx="0.12"/>
+  <rect x="5.2" y="4.2" width="1.6" height="6.4" rx="0.12" opacity="0"/>
+  <rect x="5.2" y="4.2" width="1.6" height="6.4" rx="0.12"/>
+  <rect x="5.2" y="7.0" width="1.6" height="6.4" rx="0.12" opacity="0"/>
+  <rect x="5.2" y="5.2" width="1.6" height="6.4" rx="0.12" opacity="0"/>
+  <rect x="5.2" y="6.2" width="1.6" height="6.4" rx="0.12" opacity="0"/>
+  <rect x="5.2" y="7.2" width="1.6" height="6.4" rx="0.12" opacity="0"/>
+  <rect x="5.2" y="6.0" width="1.6" height="6.4" rx="0.12"/>
+  <rect x="5.1" y="8.6" width="1.8" height="7.4" rx="0.12"/>
+</g>
+<g font-family="Arial, Helvetica, sans-serif" font-size="3.6" fill="#151515">
+  <text x="75" y="36">GND — centre Y 21.50</text>
+  <text x="75" y="48">D+ — centre Y 24.00</text>
+  <text x="75" y="62">D− — centre Y 26.00</text>
+  <text x="75" y="76">VBUS — centre Y 28.50</text>
+  <text x="8" y="100">J1 at (11,25), rotation −90°. Pad long axes run along PCB Y.</text>
+  <text x="8" y="106">Window centres X=6.00; Y=21.50 / 24.00 / 26.00 / 28.50 mm.</text>
+  <text x="8" y="112">Window X×Y: 1.80×7.40, 1.60×6.40, 1.60×6.40, 1.80×7.40 mm.</text>
+  <text x="8" y="118">0.25 mm stainless. Verify against actual PCB; prototype protector, not USB-IF certified.</text>
+</g>
+</svg>
