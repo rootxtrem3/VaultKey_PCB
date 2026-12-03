@@ -218,8 +218,7 @@ USB-A tongue protrusion: 16.000 mm, X=0.000..16.000 mm, Y=19.000..31.000 mm with
 Stackup: 2-layer, 1.6 mm finished FR4, 1 oz copper unless the fabricator requires otherwise.
 Finish: standard ENIG is specified for this low-cycle prototype; hard gold is
 not required. Verify the fabricator's edge-plating process and insertion life.
-Release status: PCB source passes DRC; perform physical USB insertion and
-hardware validation before production use.
+Release status: PCB DRC passes. Physical board validation remains outstanding.
 Solder mask: both sides; all vias are tented on both sides.
 Minimum track/space: 0.20 / 0.20 mm.
 Copper-to-edge: 0.50 mm minimum.
