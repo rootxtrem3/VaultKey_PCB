@@ -1,0 +1,1608 @@
+# -*- coding: utf-8 -*-
+"""
+VaultKey USB Rev E - Enclosure Generator
+=======================================================
+Parametric FreeCAD macro for the current VaultKey_USB PCB and its 15.1339 mm USB tongue-to-body transition.
+This is a mechanical release candidate for outsourced FDM first-article manufacture; it is not a certified or physically production-validated design.
+Source PCB: https://github.com/rootxtrem3/VaultKey_PCB
+
+FINAL USER SPECIFICATION
+- FreeCAD Python macro; minimal-industrial enclosure, FDM / PLA.
+- Two-piece magnetic enclosure; 8 concealed 4 x 2 mm disc magnets.
+- Four functional, slightly raised rounded navigation button caps with icons.
+- Adafruit 1.3-inch SSD1306 OLED with a removable 1.0 mm clear acrylic window.
+- USB-A style widened opening with an integrated recessed/chamfered bezel.
+- Custom two-part metal contact-protection assembly, 12.0 x 4.5 mm envelope,
+  with 12.0 mm exposed insertion length; separate from FDM print parts.
+- One tiny RESET pinhole directly over SW5 (107.1339, 13.5). NO BOOT pad opening.
+- Flush, recessed-face relief-slot cantilever snap-fit CR2032 access cover; no external battery-door protrusion.
+- Four PCB fixing points for M2.5 self-tapping screws into PLA pilot bores; initial pilot diameter 2.0 mm.
+- VAULTKEY engraved above the OLED and subtle perimeter technical groove.
+
+IMPORTANT MANUFACTURING NOTES
+- This is a parametric mechanical release candidate, not a certified or physically production-validated design.
+- Repository BOM, placement CSV, manufacturing notes, and the user-supplied STEP
+  assembly are used. The physical Rev E PCB assembly has not been validated in a case;
+  use the included fit coupons and inspect the STEP-based clearance audit before printing.
+- PLA snap features are more brittle than PETG/nylon. Test the battery latch and
+  button-retention features using a small coupon before committing to the full case.
+- M2.5 pilot diameter starts at 2.0 mm. Confirm against the exact plastic screw;
+  screw core diameter, thread form and PLA printer calibration vary.
+- Magnet pockets assume nominal 4 mm diameter x 2 mm magnets. Check polarity in
+  each mating pair before adhesive is applied. Magnets are not included in STL print set.
+- OLED window assumes 1.0 mm clear acrylic. The window is a separate part and is
+  intended to friction-seat on the internal ledge; verify the actual acrylic thickness.
+- USB protector envelope is 12.0 x 4.5 mm and projects 12.0 mm beyond the case nose; the revised 15.1339 mm PCB tongue/body transition provides 3.1339 mm of internal board support beyond the case nose. The upper hood has a 1.95 mm contact-tongue cavity; a lower metal backing sheet and 0.45 mm dielectric shim establish the external height. Verify actual host receptacle insertion, contact pressure and retention before release. This custom protector is not USB-IF certified.
+
+Coordinates are millimetres in the KiCad PCB XY datum. The PCB front surface is
+placed at PCB_FRONT_Z. The user is prompted to select the matching STEP reference.
+"""
+
+import os
+import math
+import traceback
+
+import FreeCAD as App
+import Part
+import Mesh
+import ImportGui
+from FreeCAD import Vector
+
+try:
+    from PySide import QtWidgets
+except Exception:
+    try:
+        from PySide2 import QtWidgets
+    except Exception:
+        from PySide6 import QtWidgets
+
+
+# ============================================================================
+# USER PARAMETERS (mm) - edit these values and rerun the macro to regenerate
+# ============================================================================
+
+DOC_NAME = "VaultKey_Enclosure"
+
+# PCB datum and thickness.
+PCB_FRONT_Z = 9.2  # raised 1.8 mm to clear the bottom-side Keystone 1058 holder and flush door
+PCB_THICKNESS = 1.6
+
+# Outer case envelope. USB insertion length remains 12 mm (tip X=0 to case nose X=12).
+# The PCB tongue/body transition is X=15.1339, leaving 3.1339 mm of the tongue supported inside the case beyond the USB nose.
+CASE_X_MIN = 12.0  # keeps 12 mm standard insertion projection; updated PCB transition X=15.1339 leaves 3.1339 mm internal support
+PCB_X_MAX = 115.6339  # latest committed Rev E Edge.Cuts maximum X
+CASE_X_MAX = PCB_X_MAX + 3.50  # preserve the previous 3.5 mm rear-body margin
+CASE_Y_MIN = -7.0
+CASE_Y_MAX = 57.0
+CASE_CORNER_R = 4.2
+
+# Main shell.
+BASE_FLOOR_Z = 0.0
+BASE_FLOOR_T = 1.8
+BASE_SEAM_Z = 10.4
+LID_TOP_Z = 19.4
+LID_ROOF_T = 2.0
+WALL_T = 2.2
+INNER_CLEARANCE = 0.55
+INNER_X_MIN = CASE_X_MIN + WALL_T  # 2.2 mm front bulkhead; board passes through a dedicated PCB slot
+INNER_X_MAX = PCB_X_MAX + INNER_CLEARANCE
+INNER_Y_MIN = -INNER_CLEARANCE
+INNER_Y_MAX = 50.0 + INNER_CLEARANCE
+INNER_CORNER_R = 0.35  # STEP audit showed the 2.4 mm cavity radius clipped four square PCB corners
+
+# General FDM allowances.
+GENERAL_CLEARANCE = 0.25
+# Conservative default process assumptions for the print service. The shop may
+# adjust after its own calibration; the test coupons remain the acceptance check.
+FDM_NOZZLE_D = 0.40
+FDM_LAYER_H = 0.20
+FDM_LINE_W = 0.45
+FDM_PERIMETERS = 4
+FDM_TOP_BOTTOM_LAYERS = 5
+FDM_INFILL_PERCENT = 30
+
+# Magnetic closure: four locations x two halves = eight concealed magnets.
+MAGNET_D = 4.0
+MAGNET_T = 2.0
+MAGNET_POCKET_D = 4.25
+MAGNET_POCKET_DEPTH = 2.15
+MAGNET_POSITIONS = [
+    # Centres in the 6.45 mm long-side walls. A 4.25 mm pocket leaves
+    # approximately 1.10 mm nominal plastic both inward and outward.
+    (24.0, -3.775), (103.1339, -3.775),
+    (24.0, 53.775), (103.1339, 53.775),
+]
+
+# Four PCB mounting locations from the board's mechanical validation report.
+# M2.5 self-tapping screw pilots are in the lower housing, not heat-set inserts.
+PCB_MOUNT_HOLES = [(19.1339, 3.5), (18.1339, 47.0),
+                   (111.6339, 3.5), (111.1339, 46.0)]
+POST_OD = 5.8
+PLASTIC_SCREW_PILOT_D = 2.00
+PLASTIC_SCREW_PILOT_DEPTH = 4.40  # 6 mm under-head screw minus 1.6 mm PCB thickness
+PLASTIC_SCREW_LEADIN_D = 2.45
+PLASTIC_SCREW_LEADIN_DEPTH = 0.45
+SCREW_SHANK_D = 2.5  # nominal visual envelope; threads are not modelled
+SCREW_UNDERHEAD_LENGTH = 6.0
+SCREW_HEAD_D = 4.8
+SCREW_HEAD_T = 1.6
+MIN_REMAINING_FLOOR = 1.20
+
+# USB-A PCB tongue: 15.1339 mm tongue-to-body transition by 12 mm nominal width (updated board commit). The insertion
+# projection remains 12 mm to case nose X=12; the 4 mm support tail sits inside the case.
+USB_CENTER_Y = 25.0
+# The metal protector envelope is 12.0 x 4.5 mm. The printed throat adds 0.20 mm
+# clearance on each side and 0.10 mm vertically. The nose is at X=12.0, so the
+# 12 mm insertion projection remains outside; 3.1339 mm board tail is internal for support/capture.
+USB_SLOT_Y_WIDTH = 12.40
+USB_SLOT_Z_MIN = 6.80
+USB_SLOT_Z_MAX = 11.50
+USB_TUNNEL_X_END = 15.3339  # latest board body begins at X=15.1339; 0.20 mm clearance
+USB_MOUTH_WIDTH_Y = 13.40
+USB_MOUTH_HEIGHT_Z = 5.50
+USB_BEZEL_WIDTH_Y = 14.40
+USB_BEZEL_HEIGHT_Z = 6.80
+USB_BEZEL_DEPTH_X = 0.70
+USB_BEZEL_CORNER_R = 1.25
+USB_LOFT_DEPTH_X = 0.80
+
+# Custom metal contact-protection assembly. It stays inside the existing 12 mm
+# PCB tongue envelope: a folded top hood (0.25 mm) and bottom backing sheet
+# (0.25 mm) sandwich the PCB with a 0.45 mm dielectric spacer. The PCB's top
+# surface forms the floor of the 1.95 mm contact cavity. This is a custom
+# mechanical shroud, not a USB-IF certified connector shell or EMI-ground bond.
+USB_SHELL_X_MIN = 0.0
+USB_SHELL_X_MAX = 14.10       # 2.10 mm capture tail inside the enclosure nose
+USB_SHELL_BODY_INSERTION = 12.0
+USB_SHELL_OUTER_WIDTH = 12.0
+USB_SHELL_ROOF_WIDTH = 11.50
+USB_SHELL_SIDE_T = 0.25
+USB_SHELL_ROOF_T = 0.25
+USB_SHELL_CAVITY_H = 1.95
+USB_SHELL_ROOF_INNER_Z = PCB_FRONT_Z + USB_SHELL_CAVITY_H
+USB_SHELL_ROOF_OUTER_Z = USB_SHELL_ROOF_INNER_Z + USB_SHELL_ROOF_T
+USB_SHELL_BACKPLATE_T = 0.25
+USB_SHELL_SPACER_T = 0.45
+USB_SHELL_BACKPLATE_Z_MAX = PCB_FRONT_Z - PCB_THICKNESS - USB_SHELL_SPACER_T
+USB_SHELL_BACKPLATE_Z_MIN = USB_SHELL_BACKPLATE_Z_MAX - USB_SHELL_BACKPLATE_T
+USB_SHELL_SPACER_Z_MIN = USB_SHELL_BACKPLATE_Z_MAX
+USB_SHELL_SPACER_Z_MAX = PCB_FRONT_Z - PCB_THICKNESS
+USB_SHELL_TAB_X_MIN = 12.65
+USB_SHELL_TAB_X_MAX = 14.10
+USB_SHELL_LEFT_TAB_Y_MIN = 18.00
+USB_SHELL_LEFT_TAB_Y_MAX = 19.35
+USB_SHELL_RIGHT_TAB_Y_MIN = 30.65
+USB_SHELL_RIGHT_TAB_Y_MAX = 32.00
+USB_SHELL_TAB_Z_MIN = USB_SHELL_ROOF_INNER_Z
+USB_SHELL_TAB_Z_MAX = USB_SHELL_ROOF_OUTER_Z
+USB_SHELL_TAB_SLOT_CLEARANCE = 0.08
+# Four through-windows in the metal roof expose the actual PCB contact pads; after J1 rotation -90 degrees, each pad long axis runs along board Y.
+# Values are derived from J1 in VaultKey_USB.kicad_pcb / manufacturing notes.
+# Window size is pad size plus 0.20 mm total clearance in each plan direction.
+USB_CONTACT_WINDOWS = [
+    # Aperture dimensions are X-by-Y. J1 is rotated -90 degrees, so pad
+    # long axes run along board Y; X is the narrow pad width.
+    ("GND",  6.00, 21.50, 1.80, 7.40),
+    ("D+",   6.00, 24.00, 1.60, 6.40),
+    ("D-",   6.00, 26.00, 1.60, 6.40),
+    ("VBUS", 6.00, 28.50, 1.80, 7.40),
+]
+USB_CONTACT_WINDOW_CORNER_R = 0.12
+# Receptacle-retention/latch features are intentionally not guessed or cut.
+# Their final position must be set using the actual host receptacle/gauge.
+USB_RECEPTACLE_LATCH_WINDOWS_INCLUDED = False
+
+# OLED 1.3-inch Adafruit SSD1306 module; active aperture derives from the PCB
+# footprint's silk/window definition. The 1 mm acrylic is a separate component.
+OLED_CENTER_X = 26.2219 + ((-5.698 + 23.478) / 2.0)
+OLED_CENTER_Y = 16.0 + ((5.478 + 20.176) / 2.0)
+OLED_OPEN_W = 29.70
+OLED_OPEN_H = 15.20
+OLED_POCKET_W = 32.0
+OLED_POCKET_H = 18.0
+OLED_POCKET_DEPTH = 1.15
+OLED_WINDOW_W = 31.40
+OLED_WINDOW_H = 17.40
+OLED_WINDOW_T = 1.00
+OLED_WINDOW_CORNER_R = 1.1
+
+# Functional button caps. Centres are locked to SW1..SW4 from the KiCad PCB.
+BUTTONS = [
+    ("UP",     89.6339, 12.0),
+    ("DOWN",   90.1339, 33.5),
+    ("SELECT", 98.1339, 22.0),
+    ("BACK",   80.6339, 22.0),
+]
+BUTTON_HEAD_D = 6.15
+BUTTON_HEAD_TOP_Z = LID_TOP_Z + 0.25       # slightly raised 0.25 mm
+BUTTON_HEAD_T = 1.75
+BUTTON_HEAD_BOTTOM_Z = BUTTON_HEAD_TOP_Z - BUTTON_HEAD_T
+BUTTON_HEAD_FILLET = 0.48
+BUTTON_STEM_D = 2.60
+BUTTON_GUIDE_D = 3.40
+BUTTON_GUIDE_CAVITY_D = 4.00
+BUTTON_GUIDE_OD = 5.20
+BUTTON_GUIDE_LENGTH = 2.40
+BUTTON_HEAD_RECESS_D = 6.65
+BUTTON_RECESS_DEPTH = 1.80
+BUTTON_SWITCH_HEIGHT = 5.10  # STEP envelope + 0.18 mm rest gap; avoids cap preload
+BUTTON_CONTACT_GAP = 0.18
+BUTTON_RETAINER_D = 3.75
+BUTTON_RETAINER_TOP_Z = LID_TOP_Z - LID_ROOF_T - 0.15
+BUTTON_RETAINER_BOTTOM_Z = BUTTON_RETAINER_TOP_Z - 0.90
+BUTTON_FLEXURE_SLOT_WIDTH = 0.45
+BUTTON_FLEXURE_SLOT_BOTTOM_Z = 14.0
+BUTTON_FLEXURE_SLOT_TOP_CLEARANCE = 0.35
+BUTTON_CAP_COLOR = (0.13, 0.15, 0.17)
+
+# Reset only. The BOOT recovery pads at TP1 are deliberately NOT exposed.
+RESET_X, RESET_Y = 107.1339, 13.5
+RESET_HOLE_D = 1.10
+
+# Status LED D1 at the front side; small separate light pipe.
+LED_X, LED_Y = 54.6339, 3.5
+LED_HOLE_D = 1.80
+LED_PIPE_D = 1.55
+
+# CR2032 service cover. A wide shallow counterbore seats the cover flush with the underside.
+# A deeper stepped throat retains the opposed compliant snap lugs; test in PLA.
+BATTERY_X, BATTERY_Y = 99.1339, 18.0
+BATTERY_ACCESS_LOWER_D = 22.80
+BATTERY_ACCESS_UPPER_D = 22.20
+BATTERY_ACCESS_STEP_Z = 1.20
+BATTERY_DOOR_RECESS_D = 27.60
+BATTERY_DOOR_RECESS_DEPTH = 1.07
+BATTERY_DOOR_FLANGE_D = 27.00
+BATTERY_DOOR_FLANGE_T = 1.05
+BATTERY_DOOR_PLUG_D = 21.90
+BATTERY_DOOR_PLUG_H = 1.55  # actual STEP holder underside is 6.775 mm below PCB top datum
+# Two opposed cantilever flexures. Their outer radius (11.18 mm) is slightly
+# larger than the 11.10 mm throat radius, but smaller than the 11.40 mm entry
+# radius. The relief slots are cut BEFORE the flexures are fused back in, so
+# the arms are genuinely free to deflect instead of remaining bonded to the plug.
+BATTERY_DOOR_LUG_RADIAL = 0.55
+BATTERY_DOOR_LUG_TANGENTIAL = 3.60
+BATTERY_DOOR_LUG_OUTER_R = 11.25
+BATTERY_HOLDER_BOTTOM_OFFSET_FROM_PCB_FRONT = -6.775  # measured from uploaded VaultKey_USB.step
+BATTERY_DOOR_LUG_ROOT_RADIAL = 0.83
+BATTERY_DOOR_LUG_ROOT_TANGENTIAL = 0.50
+BATTERY_DOOR_LUG_Z0 = 0.35
+BATTERY_DOOR_LUG_Z1 = 1.90
+BATTERY_DOOR_LUG_RELIEF_START_Y = BATTERY_Y - 1.30
+BATTERY_DOOR_LUG_RELIEF_WIDTH_Y = 3.15
+BATTERY_DOOR_LUG_RELIEF_DEPTH_Z = 0.04
+BATTERY_DOOR_LUG_TIP_CHAMFER = 0.18
+
+# Branding and styling.
+BRAND_CENTER_X = OLED_CENTER_X
+BRAND_CENTER_Y = 41.8
+# 0.56 mm engraved cells suit a 0.4 mm FDM nozzle more reliably than tiny pixel marks.
+BRAND_CELL_PITCH = 0.70
+BRAND_CELL_SIZE = 0.56
+BRAND_ENGRAVE_DEPTH = 0.32
+PANEL_GROOVE_INSET = 2.7
+PANEL_GROOVE_WIDTH = 0.34
+PANEL_GROOVE_DEPTH = 0.24
+
+# PCB STEP import. User may choose Skip to use a precise outline-only reference.
+IMPORT_PCB_STEP = True
+PCB_STEP_TOP_FACE_LOCAL_Z = 0.0  # fallback only; auto-alignment uses the board solid when found
+
+# Display colors (for FreeCAD only; STL geometry is unaffected).
+BASE_COLOR = (0.24, 0.27, 0.30)
+LID_COLOR = (0.36, 0.38, 0.40)
+BUTTON_COLOR = BUTTON_CAP_COLOR
+WINDOW_COLOR = (0.64, 0.82, 0.91)
+MAGNET_COLOR = (0.45, 0.47, 0.50)
+HARDWARE_COLOR = (0.58, 0.60, 0.62)
+PCB_COLOR = (0.08, 0.34, 0.22)
+
+
+# ============================================================================
+# GEOMETRY HELPERS
+# ============================================================================
+
+def rounded_box(x, y, z, length, width, height, radius):
+    """Rectangular prism with rounded vertical (Z-parallel) outer corners."""
+    shape = Part.makeBox(length, width, height, Vector(x, y, z))
+    if radius <= 0:
+        return shape
+    vertical = []
+    for edge in shape.Edges:
+        verts = edge.Vertexes
+        if len(verts) == 2:
+            p1, p2 = verts[0].Point, verts[1].Point
+            if (abs(p1.x - p2.x) < 1e-7 and
+                abs(p1.y - p2.y) < 1e-7 and
+                abs(abs(p1.z - p2.z) - height) < 1e-5):
+                vertical.append(edge)
+    try:
+        return shape.makeFillet(radius, vertical) if vertical else shape
+    except Exception:
+        return shape
+
+
+def rounded_prism_x(x, y, z, length_x, width_y, height_z, radius):
+    """Prism rounded on the YZ face, extruded along X."""
+    shape = Part.makeBox(length_x, width_y, height_z, Vector(x, y, z))
+    if radius <= 0:
+        return shape
+    x_edges = []
+    for edge in shape.Edges:
+        verts = edge.Vertexes
+        if len(verts) == 2:
+            p1, p2 = verts[0].Point, verts[1].Point
+            if (abs(p1.y - p2.y) < 1e-7 and
+                abs(p1.z - p2.z) < 1e-7 and
+                abs(abs(p1.x - p2.x) - length_x) < 1e-5):
+                x_edges.append(edge)
+    try:
+        return shape.makeFillet(radius, x_edges) if x_edges else shape
+    except Exception:
+        return shape
+
+
+def cylinder_at(x, y, z, diameter, height):
+    return Part.makeCylinder(diameter / 2.0, height, Vector(x, y, z))
+
+
+def safe_cut(shape, cutter):
+    """Boolean cut with a warning instead of silently aborting the macro."""
+    try:
+        result = shape.cut(cutter)
+        try:
+            result = result.removeSplitter()
+        except Exception:
+            pass
+        return result
+    except Exception as exc:
+        App.Console.PrintWarning("VaultKey: Boolean cut failed: %s\n" % str(exc))
+        return shape
+
+
+def safe_fuse(shape, other):
+    """Boolean fuse with a warning instead of silently aborting the macro."""
+    try:
+        result = shape.fuse(other)
+        try:
+            result = result.removeSplitter()
+        except Exception:
+            pass
+        return result
+    except Exception as exc:
+        App.Console.PrintWarning("VaultKey: Boolean fuse failed: %s\n" % str(exc))
+        return shape
+
+
+def make_feature(doc, name, label, shape, group, color=None, transparency=0):
+    obj = doc.addObject("Part::Feature", name)
+    obj.Label = label
+    obj.Shape = shape
+    if color:
+        obj.ViewObject.ShapeColor = color
+        obj.ViewObject.LineColor = (0.08, 0.08, 0.08)
+    obj.ViewObject.Transparency = transparency
+    group.addObject(obj)
+    return obj
+
+
+def add_param(obj, prop_type, name, group, description, value):
+    if not hasattr(obj, name):
+        obj.addProperty(prop_type, name, group, description)
+    setattr(obj, name, value)
+
+
+def polygon_prism_xy(points, z, height):
+    wire = Part.makePolygon([Vector(p[0], p[1], z) for p in points] +
+                            [Vector(points[0][0], points[0][1], z)])
+    return Part.Face(wire).extrude(Vector(0, 0, height))
+
+
+def usb_octagon_wire_yz(x, center_y, center_z, width_y, height_z, chamfer):
+    """Closed octagonal USB-A style profile on a plane normal to X."""
+    hy = width_y / 2.0
+    hz = height_z / 2.0
+    c = min(chamfer, hy * 0.35, hz * 0.35)
+    pts = [
+        (center_y - hy + c, center_z - hz),
+        (center_y + hy - c, center_z - hz),
+        (center_y + hy, center_z - hz + c),
+        (center_y + hy, center_z + hz - c),
+        (center_y + hy - c, center_z + hz),
+        (center_y - hy + c, center_z + hz),
+        (center_y - hy, center_z + hz - c),
+        (center_y - hy, center_z - hz + c),
+    ]
+    vectors = [Vector(x, y, z) for y, z in pts]
+    return Part.makePolygon(vectors + [vectors[0]])
+
+
+def make_usb_bevel_cutter():
+    """Lofted, chamfered USB mouth blending into the straight tongue channel."""
+    x0 = CASE_X_MIN - 0.02
+    x1 = CASE_X_MIN + USB_LOFT_DEPTH_X
+    outer = usb_octagon_wire_yz(x0, USB_CENTER_Y, (USB_SLOT_Z_MIN + USB_SLOT_Z_MAX) / 2.0,
+                                USB_MOUTH_WIDTH_Y, USB_MOUTH_HEIGHT_Z, 0.75)
+    inner = usb_octagon_wire_yz(x1, USB_CENTER_Y, (USB_SLOT_Z_MIN + USB_SLOT_Z_MAX) / 2.0,
+                                USB_SLOT_Y_WIDTH, USB_SLOT_Z_MAX - USB_SLOT_Z_MIN, 0.48)
+    try:
+        loft = Part.makeLoft([outer, inner], True, True)
+    except Exception:
+        # Robust fallback for older FreeCAD builds: use an oversized mouth box.
+        loft = Part.makeBox(USB_LOFT_DEPTH_X + 0.04, USB_MOUTH_WIDTH_Y,
+                            USB_MOUTH_HEIGHT_Z,
+                            Vector(x0, USB_CENTER_Y - USB_MOUTH_WIDTH_Y / 2.0,
+                                   (USB_SLOT_Z_MIN + USB_SLOT_Z_MAX - USB_MOUTH_HEIGHT_Z) / 2.0))
+    tunnel = Part.makeBox(USB_TUNNEL_X_END - x1 + 0.08,
+                          USB_SLOT_Y_WIDTH,
+                          USB_SLOT_Z_MAX - USB_SLOT_Z_MIN,
+                          Vector(x1 - 0.02, USB_CENTER_Y - USB_SLOT_Y_WIDTH / 2.0,
+                                 USB_SLOT_Z_MIN))
+    return safe_fuse(loft, tunnel)
+
+
+def usb_tongue_outline_prism(z, height):
+    """Metal backing/spacer outline matching the PCB USB tongue chamfers."""
+    points = [(USB_SHELL_X_MIN, 19.5), (0.5, 19.0),
+              (USB_SHELL_X_MAX, 19.0), (USB_SHELL_X_MAX, 31.0),
+              (0.5, 31.0), (USB_SHELL_X_MIN, 30.5)]
+    return polygon_prism_xy(points, z, height)
+
+
+def make_usb_metal_hood():
+    """Formed stainless top hood with contact windows and 0.25 mm side returns."""
+    x0, x1 = USB_SHELL_X_MIN, USB_SHELL_X_MAX
+    # The top sheet is 11.50 mm between the two 0.25 mm side returns.
+    # The external envelope remains exactly 12.00 mm wide (Y=19..31).
+    roof_points = [(x0, 19.5), (0.5, 19.25), (x1, 19.25),
+                   (x1, 30.75), (0.5, 30.75), (x0, 30.5)]
+    roof = polygon_prism_xy(roof_points, USB_SHELL_ROOF_INNER_Z, USB_SHELL_ROOF_T)
+    # Side returns contact only the non-copper edge margins of the PCB tongue.
+    # They overlap the roof by 0.01 mm for a robust single-solid boolean union.
+    rail_height = USB_SHELL_CAVITY_H + 0.01
+    left_rail = Part.makeBox(x1 - 0.5, USB_SHELL_SIDE_T, rail_height,
+                             Vector(0.5, 19.0, PCB_FRONT_Z))
+    right_rail = Part.makeBox(x1 - 0.5, USB_SHELL_SIDE_T, rail_height,
+                              Vector(0.5, 30.75, PCB_FRONT_Z))
+    hood = safe_fuse(safe_fuse(roof, left_rail), right_rail)
+    # Rear ears are flat capture tabs retained in the split enclosure nose.
+    tab_left = Part.makeBox(USB_SHELL_TAB_X_MAX - USB_SHELL_TAB_X_MIN,
+                            USB_SHELL_LEFT_TAB_Y_MAX - USB_SHELL_LEFT_TAB_Y_MIN,
+                            USB_SHELL_TAB_Z_MAX - USB_SHELL_TAB_Z_MIN,
+                            Vector(USB_SHELL_TAB_X_MIN, USB_SHELL_LEFT_TAB_Y_MIN,
+                                   USB_SHELL_TAB_Z_MIN))
+    tab_right = Part.makeBox(USB_SHELL_TAB_X_MAX - USB_SHELL_TAB_X_MIN,
+                             USB_SHELL_RIGHT_TAB_Y_MAX - USB_SHELL_RIGHT_TAB_Y_MIN,
+                             USB_SHELL_TAB_Z_MAX - USB_SHELL_TAB_Z_MIN,
+                             Vector(USB_SHELL_TAB_X_MIN, USB_SHELL_RIGHT_TAB_Y_MIN,
+                                    USB_SHELL_TAB_Z_MIN))
+    hood = safe_fuse(safe_fuse(hood, tab_left), tab_right)
+    # Essential: the four contact apertures expose the J1 gold/ENIG pads to the
+    # female receptacle springs. Without these apertures the metal roof would
+    # electrically insulate the USB contacts and the connector would not work.
+    for label, cx, cy, wx, wy in USB_CONTACT_WINDOWS:
+        aperture = rounded_box(cx - wx / 2.0, cy - wy / 2.0,
+                               USB_SHELL_ROOF_INNER_Z - 0.02,
+                               wx, wy, USB_SHELL_ROOF_T + 0.04,
+                               USB_CONTACT_WINDOW_CORNER_R)
+        hood = safe_cut(hood, aperture)
+    return hood
+
+
+def rounded_button_head(x, y, z_bottom, diameter, height, fillet_radius):
+    head = cylinder_at(x, y, z_bottom, diameter, height)
+    z_top = z_bottom + height
+    top_edges = []
+    for edge in head.Edges:
+        bb = edge.BoundBox
+        if abs(bb.ZMin - z_top) < 1e-6 and abs(bb.ZMax - z_top) < 1e-6:
+            top_edges.append(edge)
+    try:
+        if top_edges:
+            head = head.makeFillet(fillet_radius, top_edges)
+    except Exception:
+        pass
+    return head
+
+
+def add_button_icon(cap_shape, label, x, y, top_z):
+    """Engrave bold, nozzle-friendly directional icons into each cap."""
+    cut_z = top_z - 0.27
+    cut_h = 0.34
+    if label == "UP":
+        pts = [(-0.78, 0.12), (-0.28, 0.12), (-0.28, -0.72),
+               (0.28, -0.72), (0.28, 0.12), (0.78, 0.12),
+               (0.0, 1.00)]
+        cutter = polygon_prism_xy([(x + a, y + b) for a, b in pts], cut_z, cut_h)
+        return safe_cut(cap_shape, cutter)
+    if label == "DOWN":
+        pts = [(-0.78, -0.12), (-0.28, -0.12), (-0.28, 0.72),
+               (0.28, 0.72), (0.28, -0.12), (0.78, -0.12),
+               (0.0, -1.00)]
+        cutter = polygon_prism_xy([(x + a, y + b) for a, b in pts], cut_z, cut_h)
+        return safe_cut(cap_shape, cutter)
+    if label == "BACK":
+        pts = [(-1.00, 0.0), (-0.22, 0.78), (-0.22, 0.32),
+               (0.72, 0.32), (0.72, -0.32), (-0.22, -0.32),
+               (-0.22, -0.78)]
+        cutter = polygon_prism_xy([(x + a, y + b) for a, b in pts], cut_z, cut_h)
+        return safe_cut(cap_shape, cutter)
+    if label == "SELECT":
+        return safe_cut(cap_shape, cylinder_at(x, y, cut_z, 1.05, cut_h))
+    return cap_shape
+
+
+def make_brand_engraving_cutter():
+    """Build readable 5x7 block-vector lettering; avoids font-path dependencies."""
+    glyphs = {
+        "V": ["10001", "10001", "10001", "01010", "01010", "01010", "00100"],
+        "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+        "U": ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+        "L": ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+        "T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+        "K": ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+        "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+        "Y": ["10001", "01010", "00100", "00100", "00100", "00100", "00100"],
+    }
+    word = "VAULTKEY"
+    cell = BRAND_CELL_SIZE
+    pitch = BRAND_CELL_PITCH
+    char_width = 5 * pitch
+    gap = pitch
+    total_width = len(word) * char_width + (len(word) - 1) * gap
+    x0 = BRAND_CENTER_X - total_width / 2.0
+    y0 = BRAND_CENTER_Y - (7 * pitch) / 2.0
+    cutters = []
+    for ci, ch in enumerate(word):
+        grid = glyphs[ch]
+        for row, line in enumerate(grid):
+            for col, bit in enumerate(line):
+                if bit == "1":
+                    px = x0 + ci * (char_width + gap) + col * pitch
+                    py = y0 + (6 - row) * pitch
+                    cutters.append(Part.makeBox(cell, cell, BRAND_ENGRAVE_DEPTH + 0.05,
+                                                Vector(px, py, LID_TOP_Z - BRAND_ENGRAVE_DEPTH)))
+    return Part.makeCompound(cutters) if cutters else Part.Shape()
+
+
+def get_main_window():
+    try:
+        return QtWidgets.QApplication.activeWindow()
+    except Exception:
+        return None
+
+
+def set_view(obj, color, transparency=0):
+    try:
+        obj.ViewObject.ShapeColor = color
+        obj.ViewObject.LineColor = (0.08, 0.08, 0.08)
+        obj.ViewObject.Transparency = transparency
+    except Exception:
+        pass
+
+
+# ============================================================================
+# CREATE DOCUMENT AND MODEL TREE
+# ============================================================================
+
+try:
+    old = App.getDocument(DOC_NAME)
+    if old:
+        App.closeDocument(DOC_NAME)
+except Exception:
+    pass
+
+doc = App.newDocument(DOC_NAME)
+doc.Label = "VaultKey Enclosure"
+
+params = doc.addObject("App::FeaturePython", "VaultKey_DesignParameters")
+params.Label = "VaultKey - BOM-Aware Mechanical Design Parameters (mm)"
+add_param(params, "App::PropertyString", "DesignStyle", "Design", "Enclosure style", "Minimal industrial")
+add_param(params, "App::PropertyString", "Manufacturing", "Design", "Target process", "FDM / PLA")
+add_param(params, "App::PropertyLength", "PCBFrontDatumZ", "PCB", "PCB front surface datum", PCB_FRONT_Z)
+add_param(params, "App::PropertyLength", "PCBThickness", "PCB", "FR4 board thickness", PCB_THICKNESS)
+add_param(params, "App::PropertyLength", "CaseLength", "Case", "Overall X dimension", CASE_X_MAX - CASE_X_MIN)
+add_param(params, "App::PropertyLength", "CaseWidth", "Case", "Overall Y dimension", CASE_Y_MAX - CASE_Y_MIN)
+add_param(params, "App::PropertyLength", "BaseFloorThickness", "Case", "Base floor thickness", BASE_FLOOR_T)
+add_param(params, "App::PropertyLength", "FDMNozzleDiameter", "Manufacturing", "Assumed FDM nozzle diameter", FDM_NOZZLE_D)
+add_param(params, "App::PropertyLength", "FDMLayerHeight", "Manufacturing", "Assumed FDM layer height", FDM_LAYER_H)
+add_param(params, "App::PropertyInteger", "FDMPerimeters", "Manufacturing", "Suggested perimeter count", FDM_PERIMETERS)
+add_param(params, "App::PropertyInteger", "FDMInfillPercent", "Manufacturing", "Suggested infill percentage", FDM_INFILL_PERCENT)
+add_param(params, "App::PropertyLength", "WallThickness", "Case", "Nominal wall thickness", WALL_T)
+add_param(params, "App::PropertyLength", "SeamHeight", "Case", "Magnetic mating plane Z", BASE_SEAM_Z)
+add_param(params, "App::PropertyLength", "LidTopHeight", "Case", "Top exterior height", LID_TOP_Z)
+add_param(params, "App::PropertyLength", "M25PlasticPilotDiameter", "Fasteners", "Starting pilot for M2.5 plastic screws", PLASTIC_SCREW_PILOT_D)
+add_param(params, "App::PropertyLength", "MagnetPocketDiameter", "Fasteners", "4 mm magnet pocket diameter with clearance", MAGNET_POCKET_D)
+add_param(params, "App::PropertyLength", "MagnetPocketDepth", "Fasteners", "Magnet pocket depth", MAGNET_POCKET_DEPTH)
+add_param(params, "App::PropertyLength", "OLEDWindowThickness", "Interfaces", "Clear acrylic window thickness", OLED_WINDOW_T)
+add_param(params, "App::PropertyLength", "OLEDWindowWidth", "Interfaces", "OLED clear insert width", OLED_WINDOW_W)
+add_param(params, "App::PropertyLength", "OLEDWindowHeight", "Interfaces", "OLED clear insert height", OLED_WINDOW_H)
+add_param(params, "App::PropertyLength", "USBOpeningHeight", "Interfaces", "USB metal-protector throat height", USB_SLOT_Z_MAX - USB_SLOT_Z_MIN)
+add_param(params, "App::PropertyLength", "USBInsertionLength", "Interfaces", "Exposed USB tongue length from case nose", CASE_X_MIN)
+add_param(params, "App::PropertyLength", "USBMetalEnvelopeWidth", "Interfaces", "Custom metal guard overall width", USB_SHELL_OUTER_WIDTH)
+add_param(params, "App::PropertyLength", "USBMetalEnvelopeHeight", "Interfaces", "Custom metal shroud overall height", USB_SHELL_ROOF_OUTER_Z - USB_SHELL_BACKPLATE_Z_MIN)
+add_param(params, "App::PropertyLength", "USBContactCavityHeight", "Interfaces", "Female contact-tongue cavity clearance", USB_SHELL_CAVITY_H)
+add_param(params, "App::PropertyString", "USBMetalConstruction", "Interfaces", "Custom protective metal assembly", "0.25 mm formed stainless top hood with four J1 contact apertures + 0.25 mm lower backing sheet + 0.45 mm dielectric shim; captured rear ears; mechanical protection only")
+add_param(params, "App::PropertyInteger", "USBContactWindowCount", "Interfaces", "Metal-hood windows exposing the four PCB contact pads", len(USB_CONTACT_WINDOWS))
+add_param(params, "App::PropertyLength", "ResetPinholeDiameter", "Interfaces", "Single reset pinhole diameter", RESET_HOLE_D)
+add_param(params, "App::PropertyLength", "BatteryDoorRecessDiameter", "Interfaces", "Underside counterbore diameter for a flush battery cover", BATTERY_DOOR_RECESS_D)
+add_param(params, "App::PropertyLength", "BatteryDoorRecessDepth", "Interfaces", "Counterbore depth for flush battery cover", BATTERY_DOOR_RECESS_DEPTH)
+add_param(params, "App::PropertyString", "MountingHardware", "Fasteners", "PCB mounting method", "4 x M2.5 self-tapping screws into PLA pilot bores")
+add_param(params, "App::PropertyString", "MagnetHardware", "Fasteners", "Magnetic closure hardware", "8 x 4 mm diameter x 2 mm disc magnets")
+add_param(params, "App::PropertyString", "BatteryHardware", "Interfaces", "Battery access", "Flush recessed-face snap-fit cover with two relief-slot cantilever lugs")
+add_param(params, "App::PropertyString", "BootAccess", "Interfaces", "BOOT recovery pad access", "Not exposed; no BOOT opening")
+add_param(params, "App::PropertyString", "BOMSource", "BOM Audit", "Repository source used for mechanical review", "VaultKey_USB.kicad_pcb (latest committed placement geometry) and fabrication/assembly/VaultKey_USB_BOM.csv")
+add_param(params, "App::PropertyString", "ScrewSpecification", "Fasteners", "Selected PCB mounting screw", "M2.5 x 6 mm self-tapping pan-head screw for plastic; no brass inserts")
+add_param(params, "App::PropertyLength", "ScrewUnderHeadLength", "Fasteners", "Nominal screw length measured under head", SCREW_UNDERHEAD_LENGTH)
+add_param(params, "App::PropertyLength", "ScrewPilotDepth", "Fasteners", "Pilot depth from PCB underside into plastic post", PLASTIC_SCREW_PILOT_DEPTH)
+add_param(params, "App::PropertyString", "AntennaProvision", "PCB", "External antenna provision", "None; no external port or cable channel, per user clarification")
+add_param(params, "App::PropertyString", "BOMClearanceMethod", "BOM Audit", "Assembly clearance review method", "Import PCB STEP; auto-align board solid where identifiable; compute solid intersections with housing, lid, OLED window and battery door")
+
+base_group = doc.addObject("App::DocumentObjectGroup", "Enclosure_Base")
+base_group.Label = "01 - Lower Housing / PCB Mounts"
+lid_group = doc.addObject("App::DocumentObjectGroup", "Enclosure_Lid")
+lid_group.Label = "02 - Upper Lid / OLED / Engraved Branding"
+controls_group = doc.addObject("App::DocumentObjectGroup", "Functional_Controls")
+controls_group.Label = "03 - Functional Buttons / Acrylic Window / LED"
+service_group = doc.addObject("App::DocumentObjectGroup", "Service_Parts")
+service_group.Label = "04 - Flush Snap-Fit Battery Door"
+hardware_group = doc.addObject("App::DocumentObjectGroup", "Hardware_References")
+hardware_group.Label = "05 - Magnet / Screw Hardware References"
+reference_group = doc.addObject("App::DocumentObjectGroup", "PCB_Reference")
+reference_group.Label = "06 - PCB Assembly Reference (optional)"
+test_group = doc.addObject("App::DocumentObjectGroup", "Print_Test_Coupon")
+test_group.Label = "07 - M2.5 / Magnet / Battery / Button Fit Coupons"
+usb_metal_group = doc.addObject("App::DocumentObjectGroup", "USB_Metal_Protection")
+usb_metal_group.Label = "08 - Custom USB Metal Protection (NOT FDM PRINTED)"
+
+
+# ============================================================================
+# LOWER HOUSING
+# ============================================================================
+
+outer_base = rounded_box(CASE_X_MIN, CASE_Y_MIN, BASE_FLOOR_Z,
+                         CASE_X_MAX - CASE_X_MIN, CASE_Y_MAX - CASE_Y_MIN,
+                         BASE_SEAM_Z - BASE_FLOOR_Z, CASE_CORNER_R)
+cavity_base = rounded_box(INNER_X_MIN, INNER_Y_MIN, BASE_FLOOR_Z + BASE_FLOOR_T,
+                          INNER_X_MAX - INNER_X_MIN, INNER_Y_MAX - INNER_Y_MIN,
+                          BASE_SEAM_Z - BASE_FLOOR_Z - BASE_FLOOR_T + 0.04,
+                          INNER_CORNER_R)
+base_shape = safe_cut(outer_base, cavity_base)
+
+# The case nose is at X=12, maintaining a 12 mm USB insertion projection.
+# The revised PCB tongue/body transition is X=15.1339, so a narrow 12.4 mm-wide PCB slot carries
+# only the USB tongue through the front bulkhead. The previous R6 full-width bulkhead slot is replaced by a tongue-only slot.
+pcb_bulkhead_slot = Part.makeBox(USB_TUNNEL_X_END - CASE_X_MIN + 0.06,
+                                 USB_SLOT_Y_WIDTH,
+                                 (PCB_FRONT_Z + 0.15) - (PCB_FRONT_Z - PCB_THICKNESS - 0.15),
+                                 Vector(CASE_X_MIN - 0.02,
+                                        USB_CENTER_Y - USB_SLOT_Y_WIDTH / 2.0,
+                                        PCB_FRONT_Z - PCB_THICKNESS - 0.15))
+base_shape = safe_cut(base_shape, pcb_bulkhead_slot)
+
+# USB-A integrated port. The outer face receives a recessed rounded bezel;
+# a tapered octagonal mouth blends into a widened straight tongue channel.
+usb_bezel = rounded_prism_x(
+    CASE_X_MIN - 0.02,
+    USB_CENTER_Y - USB_BEZEL_WIDTH_Y / 2.0,
+    (USB_SLOT_Z_MIN + USB_SLOT_Z_MAX - USB_BEZEL_HEIGHT_Z) / 2.0,
+    USB_BEZEL_DEPTH_X,
+    USB_BEZEL_WIDTH_Y,
+    USB_BEZEL_HEIGHT_Z,
+    USB_BEZEL_CORNER_R)
+base_shape = safe_cut(base_shape, usb_bezel)
+base_shape = safe_cut(base_shape, make_usb_bevel_cutter())
+
+# Captive underside-sheet tabs: two pockets in the lower front bulkhead receive
+# the backing plate's rear ears. They open into the enclosure cavity for assembly.
+for tab_y0, tab_y1 in ((USB_SHELL_LEFT_TAB_Y_MIN, USB_SHELL_LEFT_TAB_Y_MAX),
+                       (USB_SHELL_RIGHT_TAB_Y_MIN, USB_SHELL_RIGHT_TAB_Y_MAX)):
+    base_tab_slot = Part.makeBox(USB_SHELL_TAB_X_MAX - USB_SHELL_TAB_X_MIN + 0.10,
+                                 tab_y1 - tab_y0 + 0.10,
+                                 USB_SHELL_BACKPLATE_T + USB_SHELL_TAB_SLOT_CLEARANCE,
+                                 Vector(USB_SHELL_TAB_X_MIN - 0.05, tab_y0 - 0.05,
+                                        USB_SHELL_BACKPLATE_Z_MIN - USB_SHELL_TAB_SLOT_CLEARANCE / 2.0))
+    base_shape = safe_cut(base_shape, base_tab_slot)
+
+# Four PCB support posts. M2.5 self-tapping plastic screw pilot bores, not inserts.
+post_bottom = BASE_FLOOR_Z + BASE_FLOOR_T
+post_top = PCB_FRONT_Z - PCB_THICKNESS
+post_height = post_top - post_bottom
+if post_height <= 1.0:
+    raise RuntimeError("PCB datum is too low for the lower housing / PCB supports.")
+pilot_floor_remaining = post_top - PLASTIC_SCREW_PILOT_DEPTH - BASE_FLOOR_Z  # solid material below blind pilot to exterior underside
+if pilot_floor_remaining < MIN_REMAINING_FLOOR:
+    raise RuntimeError("M2.5 x 6 mm screw pilot leaves only %.2f mm of solid material below its blind end; increase post height or reduce pilot depth." % pilot_floor_remaining)
+for x, y in PCB_MOUNT_HOLES:
+    base_shape = safe_fuse(base_shape, cylinder_at(x, y, post_bottom, POST_OD, post_height))
+for x, y in PCB_MOUNT_HOLES:
+    bore_start = post_top - PLASTIC_SCREW_PILOT_DEPTH
+    base_shape = safe_cut(base_shape, cylinder_at(x, y, bore_start,
+                        PLASTIC_SCREW_PILOT_D,
+                        PLASTIC_SCREW_PILOT_DEPTH + 0.02))
+    lead_start = post_top - PLASTIC_SCREW_LEADIN_DEPTH
+    base_shape = safe_cut(base_shape, cylinder_at(x, y, lead_start,
+                        PLASTIC_SCREW_LEADIN_D,
+                        PLASTIC_SCREW_LEADIN_DEPTH + 0.02))
+
+# Four lower magnet pockets open at the seam; corresponding pockets are in lid.
+for x, y in MAGNET_POSITIONS:
+    base_shape = safe_cut(base_shape, cylinder_at(x, y,
+                        BASE_SEAM_Z - MAGNET_POCKET_DEPTH,
+                        MAGNET_POCKET_D, MAGNET_POCKET_DEPTH + 0.03))
+
+# Flush CR2032 access aperture.
+# First, a shallow, wider underside counterbore seats the service cover with
+# its exterior face coplanar with BASE_FLOOR_Z. The narrower entry and throat
+# above it create the internal shoulder engaged by the two flexible snap lugs.
+base_shape = safe_cut(base_shape, cylinder_at(BATTERY_X, BATTERY_Y,
+                    BASE_FLOOR_Z - 0.02, BATTERY_DOOR_RECESS_D,
+                    BATTERY_DOOR_RECESS_DEPTH + 0.02))
+base_shape = safe_cut(base_shape, cylinder_at(BATTERY_X, BATTERY_Y,
+                    BASE_FLOOR_Z - 0.05, BATTERY_ACCESS_LOWER_D,
+                    BATTERY_ACCESS_STEP_Z + 0.08))
+base_shape = safe_cut(base_shape, cylinder_at(BATTERY_X, BATTERY_Y,
+                    BATTERY_ACCESS_STEP_Z - 0.02, BATTERY_ACCESS_UPPER_D,
+                    BASE_FLOOR_T - BATTERY_ACCESS_STEP_Z + 0.10))
+
+# Mating alignment pins; the lid receives matching blind sockets.
+LOCATOR_POSITIONS = [(14.2, -3.2), (112.9339, -3.2),
+                     (14.2, 53.2), (112.9339, 53.2)]
+LOCATOR_D = 2.0
+LOCATOR_H = 1.25
+for x, y in LOCATOR_POSITIONS:
+    base_shape = safe_fuse(base_shape, cylinder_at(x, y, BASE_SEAM_Z - 0.02,
+                                                    LOCATOR_D, LOCATOR_H + 0.02))
+
+base_obj = make_feature(doc, "Lower_Housing", "Lower housing - magnetic base / PLA screw pilots",
+                        base_shape, base_group, BASE_COLOR, 0)
+
+
+# ============================================================================
+# UPPER LID
+# ============================================================================
+
+lid_height = LID_TOP_Z - BASE_SEAM_Z
+outer_lid = rounded_box(CASE_X_MIN, CASE_Y_MIN, BASE_SEAM_Z,
+                        CASE_X_MAX - CASE_X_MIN, CASE_Y_MAX - CASE_Y_MIN,
+                        lid_height, CASE_CORNER_R)
+lid_inner_z = LID_TOP_Z - LID_ROOF_T
+cavity_lid = rounded_box(INNER_X_MIN, INNER_Y_MIN, BASE_SEAM_Z - 0.01,
+                         INNER_X_MAX - INNER_X_MIN, INNER_Y_MAX - INNER_Y_MIN,
+                         lid_inner_z - BASE_SEAM_Z + 0.03, INNER_CORNER_R)
+lid_shape = safe_cut(outer_lid, cavity_lid)
+
+# The widened USB-A mouth crosses the base/lid seam. Cut the matching upper
+# portion in the lid as well as the base so the seam does not leave a lip that
+# catches the host receptacle. The straight tongue tunnel remains in the base.
+lid_shape = safe_cut(lid_shape, usb_bezel)
+lid_shape = safe_cut(lid_shape, make_usb_bevel_cutter())
+
+# Captive upper-hood ears: matching recesses in the lid-side front bulkhead.
+for tab_y0, tab_y1 in ((USB_SHELL_LEFT_TAB_Y_MIN, USB_SHELL_LEFT_TAB_Y_MAX),
+                       (USB_SHELL_RIGHT_TAB_Y_MIN, USB_SHELL_RIGHT_TAB_Y_MAX)):
+    lid_tab_slot = Part.makeBox(USB_SHELL_TAB_X_MAX - USB_SHELL_TAB_X_MIN + 0.10,
+                                tab_y1 - tab_y0 + 0.10,
+                                USB_SHELL_ROOF_T + USB_SHELL_TAB_SLOT_CLEARANCE,
+                                Vector(USB_SHELL_TAB_X_MIN - 0.05, tab_y0 - 0.05,
+                                       USB_SHELL_ROOF_INNER_Z - USB_SHELL_TAB_SLOT_CLEARANCE / 2.0))
+    lid_shape = safe_cut(lid_shape, lid_tab_slot)
+
+# Matching hidden magnet pockets on underside of lid.
+for x, y in MAGNET_POSITIONS:
+    lid_shape = safe_cut(lid_shape, cylinder_at(x, y, BASE_SEAM_Z - 0.01,
+                        MAGNET_POCKET_D, MAGNET_POCKET_DEPTH + 0.03))
+
+# Locating-pin sockets.
+for x, y in LOCATOR_POSITIONS:
+    lid_shape = safe_cut(lid_shape, cylinder_at(x, y, BASE_SEAM_Z - 0.02,
+                        LOCATOR_D + 0.35, LOCATOR_H + 0.28))
+
+# OLED recess and active viewing aperture. The window sits on the ledge and is
+# removable from the exterior; its thickness and fit are user-adjustable above.
+oled_pocket_z = LID_TOP_Z - OLED_POCKET_DEPTH
+lid_shape = safe_cut(lid_shape, rounded_box(
+    OLED_CENTER_X - OLED_POCKET_W / 2.0,
+    OLED_CENTER_Y - OLED_POCKET_H / 2.0,
+    oled_pocket_z,
+    OLED_POCKET_W, OLED_POCKET_H,
+    OLED_POCKET_DEPTH + 0.05, 1.35))
+oled_hole_bottom = LID_TOP_Z - LID_ROOF_T - 0.05
+lid_shape = safe_cut(lid_shape, rounded_box(
+    OLED_CENTER_X - OLED_OPEN_W / 2.0,
+    OLED_CENTER_Y - OLED_OPEN_H / 2.0,
+    oled_hole_bottom,
+    OLED_OPEN_W, OLED_OPEN_H,
+    LID_ROOF_T - OLED_POCKET_DEPTH + 0.16, 0.75))
+
+# Button counterbores and stepped guide sleeves. The smaller top bore prevents
+# retaining lugs from pulling through; the larger sleeve bore gives them room
+# to spring outward below the roof after installation.
+for label, x, y in BUTTONS:
+    lid_shape = safe_cut(lid_shape, cylinder_at(x, y,
+                        LID_TOP_Z - BUTTON_RECESS_DEPTH,
+                        BUTTON_HEAD_RECESS_D,
+                        BUTTON_RECESS_DEPTH + 0.06))
+    sleeve_z = lid_inner_z - BUTTON_GUIDE_LENGTH
+    sleeve_outer = cylinder_at(x, y, sleeve_z, BUTTON_GUIDE_OD,
+                               BUTTON_GUIDE_LENGTH + 0.02)
+    sleeve_inner = cylinder_at(x, y, sleeve_z - 0.02,
+                               BUTTON_GUIDE_CAVITY_D,
+                               BUTTON_GUIDE_LENGTH + 0.08)
+    sleeve = sleeve_outer.cut(sleeve_inner)
+    lid_shape = safe_fuse(lid_shape, sleeve)
+    # Narrow roof throat; larger sleeve cavity lies immediately beneath it.
+    lid_shape = safe_cut(lid_shape, cylinder_at(x, y,
+                        lid_inner_z - 0.02, BUTTON_GUIDE_D,
+                        LID_TOP_Z - lid_inner_z + 0.08))
+
+# Exactly one tiny reset pinhole above SW5. BOOT recovery pads are not exposed.
+lid_shape = safe_cut(lid_shape, cylinder_at(RESET_X, RESET_Y,
+                    LID_TOP_Z - LID_ROOF_T - 0.08,
+                    RESET_HOLE_D, LID_ROOF_T + 0.18))
+
+# Status LED aperture.
+lid_shape = safe_cut(lid_shape, cylinder_at(LED_X, LED_Y,
+                    LID_TOP_Z - LID_ROOF_T - 0.05,
+                    LED_HOLE_D, LID_ROOF_T + 0.15))
+
+# Subtle perimeter technical groove. It is shallow and set inward from the edge.
+groove_x = CASE_X_MIN + PANEL_GROOVE_INSET
+groove_y = CASE_Y_MIN + PANEL_GROOVE_INSET
+groove_l = (CASE_X_MAX - CASE_X_MIN) - 2.0 * PANEL_GROOVE_INSET
+groove_w = (CASE_Y_MAX - CASE_Y_MIN) - 2.0 * PANEL_GROOVE_INSET
+groove_outer = rounded_box(groove_x, groove_y, LID_TOP_Z - PANEL_GROOVE_DEPTH,
+                            groove_l, groove_w, PANEL_GROOVE_DEPTH + 0.04, 2.4)
+groove_inner = rounded_box(groove_x + PANEL_GROOVE_WIDTH,
+                            groove_y + PANEL_GROOVE_WIDTH,
+                            LID_TOP_Z - PANEL_GROOVE_DEPTH - 0.02,
+                            groove_l - 2.0 * PANEL_GROOVE_WIDTH,
+                            groove_w - 2.0 * PANEL_GROOVE_WIDTH,
+                            PANEL_GROOVE_DEPTH + 0.08, 2.1)
+groove_ring = safe_cut(groove_outer, groove_inner)
+lid_shape = safe_cut(lid_shape, groove_ring)
+
+# Engraved VAULTKEY wordmark, centred below OLED. The lettering is generated
+# from a nozzle-friendly vector bitmap so no external font file is required.
+brand_cutter = make_brand_engraving_cutter()
+lid_shape = safe_cut(lid_shape, brand_cutter)
+
+lid_obj = make_feature(doc, "Upper_Lid", "Upper lid - recessed USB bezel / OLED / VAULTKEY engraving",
+                       lid_shape, lid_group, LID_COLOR, 0)
+
+# Custom metal protector for the existing PCB edge connector. The PCB top surface
+# is the floor of the 1.95 mm contact cavity; the backplate and 0.45 mm insulating
+# shim bring the assembled envelope to 12.0 x 4.5 mm without widening the 12 mm PCB tongue.
+usb_hood_shape = make_usb_metal_hood()
+usb_hood_obj = make_feature(doc, "USB_Metal_Top_Hood",
+    "USB metal top hood - 0.25 mm stainless / rear ears captured in bulkhead (NOT PRINTED)",
+    usb_hood_shape, usb_metal_group, (0.66, 0.68, 0.70), 0)
+usb_backplate_shape = usb_tongue_outline_prism(USB_SHELL_BACKPLATE_Z_MIN,
+                                               USB_SHELL_BACKPLATE_T)
+for tab_y0, tab_y1 in ((USB_SHELL_LEFT_TAB_Y_MIN, USB_SHELL_LEFT_TAB_Y_MAX),
+                       (USB_SHELL_RIGHT_TAB_Y_MIN, USB_SHELL_RIGHT_TAB_Y_MAX)):
+    ear = Part.makeBox(USB_SHELL_TAB_X_MAX - USB_SHELL_TAB_X_MIN,
+                       tab_y1 - tab_y0,
+                       USB_SHELL_BACKPLATE_T,
+                       Vector(USB_SHELL_TAB_X_MIN, tab_y0,
+                              USB_SHELL_BACKPLATE_Z_MIN))
+    usb_backplate_shape = safe_fuse(usb_backplate_shape, ear)
+usb_backplate_obj = make_feature(doc, "USB_Metal_Backplate",
+    "USB metal lower backing sheet - 0.25 mm stainless (NOT PRINTED)",
+    usb_backplate_shape, usb_metal_group, (0.60, 0.62, 0.65), 0)
+usb_spacer_shape = usb_tongue_outline_prism(USB_SHELL_SPACER_Z_MIN,
+                                            USB_SHELL_SPACER_T)
+usb_spacer_obj = make_feature(doc, "USB_Insulating_Spacer",
+    "USB dielectric support shim - 0.45 mm insulating FR4 / PET (NOT PRINTED)",
+    usb_spacer_shape, usb_metal_group, (0.80, 0.72, 0.30), 25)
+
+
+# ============================================================================
+# FUNCTIONAL BUTTON CAPS, OLED WINDOW AND STATUS LIGHT PIPE
+# ============================================================================
+
+button_cap_objects = []
+switch_top_z = PCB_FRONT_Z + BUTTON_SWITCH_HEIGHT
+stem_bottom_z = switch_top_z + BUTTON_CONTACT_GAP
+for label, x, y in BUTTONS:
+    head = rounded_button_head(x, y, BUTTON_HEAD_BOTTOM_Z,
+                               BUTTON_HEAD_D, BUTTON_HEAD_T,
+                               BUTTON_HEAD_FILLET)
+    stem = cylinder_at(x, y, stem_bottom_z, BUTTON_STEM_D,
+                       BUTTON_HEAD_BOTTOM_Z - stem_bottom_z + 0.02)
+    cap_shape = safe_fuse(head, stem)
+
+    # Annular retention bead. Four axial relief slots divide the stem/bead
+    # into spring fingers so the cap can be inserted from the exterior through
+    # the 3.40 mm throat and recover inside the 4.00 mm guide cavity. This is a
+    # prototype flexure: PLA is brittle, so test one cap before full assembly.
+    collar = cylinder_at(x, y, BUTTON_RETAINER_BOTTOM_Z,
+                         BUTTON_RETAINER_D,
+                         BUTTON_RETAINER_TOP_Z - BUTTON_RETAINER_BOTTOM_Z)
+    cap_shape = safe_fuse(cap_shape, collar)
+    slot_bottom = BUTTON_FLEXURE_SLOT_BOTTOM_Z
+    slot_top = BUTTON_HEAD_BOTTOM_Z - BUTTON_FLEXURE_SLOT_TOP_CLEARANCE
+    slot_span = BUTTON_RETAINER_D + 1.0
+    slot_x = Part.makeBox(BUTTON_FLEXURE_SLOT_WIDTH, slot_span,
+                          slot_top - slot_bottom,
+                          Vector(x - BUTTON_FLEXURE_SLOT_WIDTH / 2.0,
+                                 y - slot_span / 2.0, slot_bottom))
+    slot_y = Part.makeBox(slot_span, BUTTON_FLEXURE_SLOT_WIDTH,
+                          slot_top - slot_bottom,
+                          Vector(x - slot_span / 2.0,
+                                 y - BUTTON_FLEXURE_SLOT_WIDTH / 2.0, slot_bottom))
+    cap_shape = safe_cut(cap_shape, slot_x)
+    cap_shape = safe_cut(cap_shape, slot_y)
+
+    cap_shape = add_button_icon(cap_shape, label, x, y, BUTTON_HEAD_TOP_Z)
+    obj = make_feature(doc, "ButtonCap_" + label,
+                       "Raised rounded button cap - " + label,
+                       cap_shape, controls_group, BUTTON_COLOR, 0)
+    button_cap_objects.append(obj)
+
+# Small local coupon for checking the split button-retention collar in PLA.
+# It reproduces the 2.0 mm roof, 3.4 mm throat, 4.0 mm guide cavity and 5.2 mm
+# sleeve from the production lid, without printing the full enclosure.
+button_coupon_center = 7.0
+button_coupon_shape = rounded_box(0.0, 0.0, 0.0, 14.0, 14.0, LID_ROOF_T, 1.2)
+button_coupon_sleeve_outer = cylinder_at(button_coupon_center, button_coupon_center,
+                                         -BUTTON_GUIDE_LENGTH,
+                                         BUTTON_GUIDE_OD, BUTTON_GUIDE_LENGTH)
+button_coupon_sleeve_inner = cylinder_at(button_coupon_center, button_coupon_center,
+                                         -BUTTON_GUIDE_LENGTH - 0.02,
+                                         BUTTON_GUIDE_CAVITY_D, BUTTON_GUIDE_LENGTH + 0.05)
+button_coupon_sleeve = safe_cut(button_coupon_sleeve_outer, button_coupon_sleeve_inner)
+button_coupon_shape = safe_fuse(button_coupon_shape, button_coupon_sleeve)
+button_coupon_shape = safe_cut(button_coupon_shape,
+    cylinder_at(button_coupon_center, button_coupon_center, -0.05,
+                BUTTON_GUIDE_D, LID_ROOF_T + 0.10))
+button_coupon_shape = safe_cut(button_coupon_shape,
+    cylinder_at(button_coupon_center, button_coupon_center, LID_ROOF_T - BUTTON_RECESS_DEPTH,
+                BUTTON_HEAD_RECESS_D, BUTTON_RECESS_DEPTH + 0.06))
+button_coupon_obj = make_feature(doc, "Button_Guide_Test_Coupon",
+    "Button retention test coupon - 3.4 mm throat / 4.0 mm guide / 2 mm roof",
+    button_coupon_shape, test_group, BASE_COLOR, 0)
+
+# Matching standalone SELECT cap, positioned over the test coupon at its test datum.
+button_test_head_bottom = LID_ROOF_T - 1.50
+button_test_head_top = button_test_head_bottom + BUTTON_HEAD_T
+button_test_cap = rounded_button_head(button_coupon_center, button_coupon_center,
+                                      button_test_head_bottom,
+                                      BUTTON_HEAD_D, BUTTON_HEAD_T,
+                                      BUTTON_HEAD_FILLET)
+button_test_stem_bottom = -4.82
+button_test_cap = safe_fuse(button_test_cap,
+    cylinder_at(button_coupon_center, button_coupon_center, button_test_stem_bottom,
+                BUTTON_STEM_D, button_test_head_bottom - button_test_stem_bottom + 0.02))
+button_test_cap = safe_fuse(button_test_cap,
+    cylinder_at(button_coupon_center, button_coupon_center,
+                -1.05, BUTTON_RETAINER_D, 0.90))
+button_test_slot_bottom = -3.40
+button_test_slot_top = button_test_head_bottom - BUTTON_FLEXURE_SLOT_TOP_CLEARANCE
+button_test_slot_span = BUTTON_RETAINER_D + 1.0
+button_test_slot_x = Part.makeBox(BUTTON_FLEXURE_SLOT_WIDTH, button_test_slot_span,
+    button_test_slot_top - button_test_slot_bottom,
+    Vector(button_coupon_center - BUTTON_FLEXURE_SLOT_WIDTH / 2.0,
+           button_coupon_center - button_test_slot_span / 2.0, button_test_slot_bottom))
+button_test_slot_y = Part.makeBox(button_test_slot_span, BUTTON_FLEXURE_SLOT_WIDTH,
+    button_test_slot_top - button_test_slot_bottom,
+    Vector(button_coupon_center - button_test_slot_span / 2.0,
+           button_coupon_center - BUTTON_FLEXURE_SLOT_WIDTH / 2.0, button_test_slot_bottom))
+button_test_cap = safe_cut(button_test_cap, button_test_slot_x)
+button_test_cap = safe_cut(button_test_cap, button_test_slot_y)
+button_test_cap = add_button_icon(button_test_cap, "SELECT", button_coupon_center,
+                                 button_coupon_center, button_test_head_top)
+button_test_cap_obj = make_feature(doc, "Button_Retention_Test_Cap",
+    "Button cap test part - split collar / SELECT symbol",
+    button_test_cap, test_group, BUTTON_COLOR, 0)
+
+# Separate 1.0 mm clear acrylic OLED window. A narrow perimeter clearance lets
+# it be removed/replaced; it sits on the ledge around the smaller active aperture.
+window_shape = rounded_box(
+    OLED_CENTER_X - OLED_WINDOW_W / 2.0,
+    OLED_CENTER_Y - OLED_WINDOW_H / 2.0,
+    LID_TOP_Z - OLED_POCKET_DEPTH + 0.04,
+    OLED_WINDOW_W, OLED_WINDOW_H, OLED_WINDOW_T,
+    OLED_WINDOW_CORNER_R)
+window_obj = make_feature(doc, "OLED_Acrylic_Window",
+                          "OLED protective window - 1.0 mm clear acrylic",
+                          window_shape, controls_group, WINDOW_COLOR, 68)
+
+# Separate clear/translucent LED light pipe. D1 is an 0805 top-side LED at
+# (54.6339, 3.5). The pipe now spans the full internal gap from just above the
+# package to the lid opening, rather than floating only inside the lid roof.
+LED_PACKAGE_TOP_Z = PCB_FRONT_Z + 1.385  # 1.335 mm STEP package height + 0.05 mm non-contact gap
+LED_PIPE_TOP_Z = LID_TOP_Z - LID_ROOF_T
+led_pipe_shape = cylinder_at(LED_X, LED_Y,
+                             LED_PACKAGE_TOP_Z,
+                             LED_PIPE_D,
+                             LED_PIPE_TOP_Z - LED_PACKAGE_TOP_Z)
+led_pipe_obj = make_feature(doc, "LED_Light_Pipe", "Status LED light pipe - reaches D1",
+                            led_pipe_shape, controls_group, WINDOW_COLOR, 55)
+
+
+# ============================================================================
+# SNAP-FIT CR2032 SERVICE DOOR
+# ============================================================================
+
+# Flush service-cover geometry. The cover is inserted from the underside.
+# Its outer face is exactly on BASE_FLOOR_Z; the thin flange sits inside the
+# wider counterbore instead of hanging below the enclosure. The central plug
+# and two compliant lugs engage the deeper, narrower throat above the seat.
+# Relief channels are cut from the plug FIRST, then the arm/root solids are
+# fused back in, leaving each flexure free to deflect radially.
+door_flange = cylinder_at(BATTERY_X, BATTERY_Y,
+                          BASE_FLOOR_Z,
+                          BATTERY_DOOR_FLANGE_D,
+                          BATTERY_DOOR_FLANGE_T)
+door_plug = cylinder_at(BATTERY_X, BATTERY_Y,
+                        BASE_FLOOR_Z,
+                        BATTERY_DOOR_PLUG_D,
+                        BATTERY_DOOR_PLUG_H)
+battery_door_shape = safe_fuse(door_flange, door_plug)
+
+for sign in (-1.0, 1.0):
+    # Relief channel on the inner side of each tab. It extends beyond the
+    # cylindrical plug radius so it completely disconnects the flexible span.
+    if sign > 0:
+        relief_x = BATTERY_X + 10.35
+    else:
+        relief_x = BATTERY_X - 11.05
+    relief = Part.makeBox(0.70,
+                          BATTERY_DOOR_LUG_RELIEF_WIDTH_Y,
+                          BATTERY_DOOR_LUG_Z1 - BATTERY_DOOR_LUG_Z0 + BATTERY_DOOR_LUG_RELIEF_DEPTH_Z,
+                          Vector(relief_x, BATTERY_DOOR_LUG_RELIEF_START_Y,
+                                 BATTERY_DOOR_LUG_Z0 - BATTERY_DOOR_LUG_RELIEF_DEPTH_Z / 2.0))
+    battery_door_shape = safe_cut(battery_door_shape, relief)
+
+    # Radial flexure beam and a short root pad on the low-Y end. The outer
+    # radius is 11.18 mm: 0.08 mm interference at the 22.20 mm throat and
+    # 0.22 mm clearance at the 22.80 mm lower entry.
+    if sign > 0:
+        arm_x = BATTERY_X + BATTERY_DOOR_LUG_OUTER_R - BATTERY_DOOR_LUG_RADIAL
+        root_x = BATTERY_X + 10.35
+    else:
+        arm_x = BATTERY_X - BATTERY_DOOR_LUG_OUTER_R
+        root_x = BATTERY_X - BATTERY_DOOR_LUG_OUTER_R
+    arm = Part.makeBox(BATTERY_DOOR_LUG_RADIAL,
+                       BATTERY_DOOR_LUG_TANGENTIAL,
+                       BATTERY_DOOR_LUG_Z1 - BATTERY_DOOR_LUG_Z0,
+                       Vector(arm_x, BATTERY_Y - BATTERY_DOOR_LUG_TANGENTIAL / 2.0,
+                              BATTERY_DOOR_LUG_Z0))
+    # A small chamfer on the upper outside edge helps the tab enter the throat.
+    try:
+        outer_x = BATTERY_X + BATTERY_DOOR_LUG_OUTER_R if sign > 0 else BATTERY_X - BATTERY_DOOR_LUG_OUTER_R
+        tip_edges = []
+        for edge in arm.Edges:
+            bb = edge.BoundBox
+            if (abs(bb.ZMin - BATTERY_DOOR_LUG_Z1) < 1e-6 and
+                abs(bb.ZMax - BATTERY_DOOR_LUG_Z1) < 1e-6 and
+                ((sign > 0 and abs(bb.XMin - outer_x) < 1e-6 and abs(bb.XMax - outer_x) < 1e-6) or
+                 (sign < 0 and abs(bb.XMin - outer_x) < 1e-6 and abs(bb.XMax - outer_x) < 1e-6))):
+                tip_edges.append(edge)
+        if tip_edges:
+            arm = arm.makeChamfer(BATTERY_DOOR_LUG_TIP_CHAMFER, tip_edges)
+    except Exception:
+        pass
+
+    root = Part.makeBox(BATTERY_DOOR_LUG_ROOT_RADIAL,
+                        BATTERY_DOOR_LUG_ROOT_TANGENTIAL,
+                        BATTERY_DOOR_LUG_Z1 - BATTERY_DOOR_LUG_Z0,
+                        Vector(root_x, BATTERY_Y - BATTERY_DOOR_LUG_TANGENTIAL / 2.0,
+                               BATTERY_DOOR_LUG_Z0))
+    battery_door_shape = safe_fuse(battery_door_shape, arm)
+    battery_door_shape = safe_fuse(battery_door_shape, root)
+
+# Shallow pry scallop recessed into the flush exterior face. No pull-tab or
+# battery door feature projects beyond the original underside plane.
+pull_notch = Part.makeBox(4.8, 1.6, 0.52,
+                          Vector(BATTERY_X - 2.4,
+                                 BATTERY_Y + BATTERY_DOOR_FLANGE_D / 2.0 - 1.45,
+                                 BASE_FLOOR_Z - 0.01))
+battery_door_shape = safe_cut(battery_door_shape, pull_notch)
+
+battery_door_obj = make_feature(doc, "Battery_SnapFit_Door",
+                                "Flush snap-fit CR2032 service cover - PLA prototype",
+                                battery_door_shape, service_group, LID_COLOR, 0)
+
+
+# ============================================================================
+# HARDWARE REFERENCE GEOMETRY (NOT PRINTED)
+# ============================================================================
+
+magnet_objects = []
+for index, (x, y) in enumerate(MAGNET_POSITIONS, 1):
+    # Each location has one magnet in each half. Reverse polarity in opposing halves.
+    z_base = BASE_SEAM_Z - MAGNET_T - 0.05
+    base_mag = make_feature(doc, "Magnet_Base_%d" % index,
+                            "Magnet reference - lower half %d (4 x 2 mm)" % index,
+                            cylinder_at(x, y, z_base, MAGNET_D, MAGNET_T),
+                            hardware_group, MAGNET_COLOR, 0)
+    z_lid = BASE_SEAM_Z + 0.05
+    lid_mag = make_feature(doc, "Magnet_Lid_%d" % index,
+                           "Magnet reference - upper half %d (4 x 2 mm)" % index,
+                           cylinder_at(x, y, z_lid, MAGNET_D, MAGNET_T),
+                           hardware_group, MAGNET_COLOR, 0)
+    magnet_objects.extend([base_mag, lid_mag])
+
+screw_objects = []
+for index, (x, y) in enumerate(PCB_MOUNT_HOLES, 1):
+    screw_shank = cylinder_at(x, y, PCB_FRONT_Z - SCREW_UNDERHEAD_LENGTH,
+                                  SCREW_SHANK_D, SCREW_UNDERHEAD_LENGTH)
+    screw_head = cylinder_at(x, y, PCB_FRONT_Z, SCREW_HEAD_D, SCREW_HEAD_T)
+    screw_shape = safe_fuse(screw_shank, screw_head)
+    screw_objects.append(make_feature(doc, "M25_Plastic_Screw_Ref_%d" % index,
+                          "M2.5 x 6 mm plastic self-tapping pan-head screw reference %d" % index,
+                          screw_shape, hardware_group, HARDWARE_COLOR, 0))
+
+
+# ============================================================================
+# M2.5 PLASTIC-SCREW PILOT TEST COUPON
+# ============================================================================
+
+# Print this small coupon first and try the actual M2.5 self-tapping screws in
+# the three pilot sizes. Holes are arranged left-to-right as 1.8 / 2.0 / 2.2 mm.
+# One, two and three shallow marker dimples identify the corresponding hole.
+coupon_shape = rounded_box(0.0, 0.0, 0.0, 36.0, 12.0, 5.0, 1.2)
+PILOT_TESTS = [(6.0, 1.8, 1), (18.0, 2.0, 2), (30.0, 2.2, 3)]
+for hole_x, hole_d, marker_count in PILOT_TESTS:
+    coupon_shape = safe_cut(coupon_shape,
+                            cylinder_at(hole_x, 7.5, 0.60, hole_d, 4.45))
+    for marker_index in range(marker_count):
+        marker_x = hole_x + (marker_index - (marker_count - 1) / 2.0) * 0.90
+        coupon_shape = safe_cut(coupon_shape,
+                                cylinder_at(marker_x, 2.5, 4.30, 0.65, 0.75))
+
+coupon_obj = make_feature(doc, "M25_Pilot_Test_Coupon",
+                          "M2.5 x 6 plastic screw pilot test - L to R: 1.8 / 2.0 / 2.2 mm; 4.4 mm depth",
+                          coupon_shape, test_group, BASE_COLOR, 0)
+
+# Magnet pocket calibration coupon: compare nominal 4.0 mm disc magnets in
+# Ø4.10 / Ø4.25 / Ø4.40 mm seats, all 2.15 mm deep.
+mag_coupon = rounded_box(0.0, 0.0, 0.0, 32.0, 12.0, 3.0, 1.0)
+for hx, hd in [(5.5, 4.10), (16.0, 4.25), (26.5, 4.40)]:
+    mag_coupon = safe_cut(mag_coupon, cylinder_at(hx, 6.0, 0.85, hd, 2.20))
+mag_coupon_obj = make_feature(doc, "Magnet_Pocket_Test_Coupon",
+    "4 x 2 mm magnet pocket test - L to R: Ø4.10 / Ø4.25 / Ø4.40 mm, 2.15 mm depth",
+    mag_coupon, test_group, BASE_COLOR, 0)
+
+# Battery-door fit coupon reproduces the production 1.8 mm floor, counterbore,
+# lower lead-in and upper snap throat; test the actual door in this coupon.
+batt_coupon = rounded_box(0.0, 0.0, 0.0, 36.0, 36.0, BASE_FLOOR_T, 2.0)
+batt_coupon = safe_cut(batt_coupon, cylinder_at(18.0, 18.0, -0.02,
+    BATTERY_DOOR_RECESS_D, BATTERY_DOOR_RECESS_DEPTH + 0.02))
+batt_coupon = safe_cut(batt_coupon, cylinder_at(18.0, 18.0, -0.05,
+    BATTERY_ACCESS_LOWER_D, BATTERY_ACCESS_STEP_Z + 0.08))
+batt_coupon = safe_cut(batt_coupon, cylinder_at(18.0, 18.0,
+    BATTERY_ACCESS_STEP_Z - 0.02, BATTERY_ACCESS_UPPER_D,
+    BASE_FLOOR_T - BATTERY_ACCESS_STEP_Z + 0.10))
+batt_coupon_obj = make_feature(doc, "Battery_Door_Fit_Coupon",
+    "Battery-door fit coupon - exact 1.8 mm floor / counterbore / snap throat",
+    batt_coupon, test_group, BASE_COLOR, 0)
+
+
+# ============================================================================
+# PCB STEP REFERENCE + BOM-DRIVEN ALIGNMENT
+# ============================================================================
+
+pcb_reference_obj = None
+pcb_shape = None
+step_path = ""
+step_alignment_ok = False
+step_alignment_report = "STEP not imported; BOM clearance checks were skipped."
+
+if IMPORT_PCB_STEP:
+    try:
+        try:
+            macro_folder = os.path.dirname(os.path.abspath(__file__))
+        except Exception:
+            macro_folder = os.path.join(os.path.expanduser("~"), "Downloads")
+        default_step = os.path.join(macro_folder, "VaultKey_PCB_Assembly_RevE.step")
+        start_folder = default_step if os.path.isfile(default_step) else macro_folder
+        step_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            get_main_window(),
+            "Select VaultKey_PCB_Assembly_RevE.step from this case folder",
+            start_folder,
+            "STEP files (*.step *.stp);;All files (*.*)")
+    except Exception:
+        step_path = ""
+
+if step_path and os.path.isfile(step_path):
+    try:
+        pcb_shape = Part.read(step_path)
+        board_solid = None
+        board_bb = None
+        # KiCad's STEP exporter writes the board with negative Y (Y=-50..0),
+        # while the enclosure and BOM placement table use Y=0..50. Mirror about
+        # the XZ plane before any location or collision calculations.
+        raw_bb = pcb_shape.BoundBox
+        step_mirror_report = ""
+        if raw_bb.YMin < -40.0 and raw_bb.YMax <= 0.5:
+            mirrored_shape = pcb_shape.mirror(Vector(0, 0, 0), Vector(0, 1, 0))
+            if mirrored_shape is not None and hasattr(mirrored_shape, "BoundBox"):
+                pcb_shape = mirrored_shape
+            step_mirror_report = "Mirrored STEP Y about XZ plane to match KiCad PCB/BOM coordinates. "
+        elif raw_bb.YMin >= -0.5 and raw_bb.YMax > 40.0:
+            step_mirror_report = "STEP Y already matches PCB/BOM coordinates; no mirror applied. "
+        else:
+            step_mirror_report = "WARNING: STEP Y orientation is not recognized. "
+        # The largest 115.6339 x 50 mm solid with approximately 1.5-1.6 mm thickness
+        # is the PCB substrate; copper is represented by surface geometry in this STEP.
+        # Align its top face to PCB_FRONT_Z rather than assuming the STEP Z datum.
+        try:
+            candidates = []
+            for solid in pcb_shape.Solids:
+                candidate_bb = solid.BoundBox
+                if (abs(candidate_bb.XLength - PCB_X_MAX) <= 0.80 and
+                    abs(candidate_bb.YLength - 50.0) <= 0.80 and
+                    1.35 <= candidate_bb.ZLength <= 1.70):
+                    candidates.append((solid.Volume, solid, candidate_bb))
+            if candidates:
+                candidates.sort(key=lambda item: item[0], reverse=True)
+                _, board_solid, board_bb = candidates[0]
+        except Exception:
+            board_solid = None
+
+        if board_solid is not None and board_bb is not None:
+            dx = -board_bb.XMin
+            dy = -board_bb.YMin
+            dz = PCB_FRONT_Z - board_bb.ZMax
+            pcb_shape.translate(Vector(dx, dy, dz))
+            step_alignment_ok = ("WARNING" not in step_mirror_report)
+            step_alignment_report = (
+                step_mirror_report +
+                "Auto-aligned board substrate: local bounds X %.3f..%.3f, "
+                "Y %.3f..%.3f, Z %.3f..%.3f; translation (%.3f, %.3f, %.3f) mm. "
+                "STEP core thickness %.3f mm; nominal finished PCB thickness %.3f mm."
+                % (board_bb.XMin, board_bb.XMax, board_bb.YMin, board_bb.YMax,
+                   board_bb.ZMin, board_bb.ZMax, dx, dy, dz,
+                   board_bb.ZLength, PCB_THICKNESS))
+        else:
+            # Display fallback only. This is not sufficient to certify clearances.
+            pcb_shape.translate(Vector(0, 0, PCB_FRONT_Z - PCB_STEP_TOP_FACE_LOCAL_Z))
+            step_alignment_ok = False
+            step_alignment_report = (
+                "WARNING: Could not identify a 115.6339 x 50 x 1.51 mm board solid. "
+                "Used fallback STEP top-face Z=%.3f mm; XY/ Z alignment and clearance "
+                "results are NOT verified." % PCB_STEP_TOP_FACE_LOCAL_Z)
+
+        # The repository STEP assembly may still contain the pre-extension PCB substrate.
+        # Replace the substrate solid with the current KiCad board outline (main body starts X=15.1339,
+        # USB tongue X=0..15.1339) while retaining the imported component solids for BOM-anchor checks.
+        updated_board_outline = [
+            (15.1339, 0.0), (115.6339, 0.0), (115.6339, 50.0), (15.1339, 50.0),
+            (15.1339, 31.0), (0.5, 31.0), (0.0, 30.5), (0.0, 19.5),
+            (0.5, 19.0), (15.1339, 19.0)
+        ]
+        try:
+            filtered_solids = []
+            replaced_board = False
+            for solid in pcb_shape.Solids:
+                sb = solid.BoundBox
+                is_substrate = (abs(sb.XLength - PCB_X_MAX) <= 0.80 and
+                                abs(sb.YLength - 50.0) <= 0.80 and
+                                1.35 <= sb.ZLength <= 1.70)
+                if is_substrate and not replaced_board:
+                    replaced_board = True
+                    continue
+                filtered_solids.append(solid)
+            step_board_thickness = board_bb.ZLength if board_bb is not None else 1.51
+            new_substrate = polygon_prism_xy(updated_board_outline,
+                                             PCB_FRONT_Z - step_board_thickness,
+                                             step_board_thickness)
+            # Updated board-reference includes the four 2.7 mm mechanical NPTHs.
+            for hole_x, hole_y in PCB_MOUNT_HOLES:
+                new_substrate = safe_cut(
+                    new_substrate,
+                    cylinder_at(hole_x, hole_y,
+                                PCB_FRONT_Z - step_board_thickness - 0.10,
+                                2.70, step_board_thickness + 0.20))
+            if replaced_board:
+                pcb_shape = Part.makeCompound(filtered_solids + [new_substrate])
+                step_alignment_report += "Replaced STEP substrate with updated Rev E board outline: main-body root X=15.1339 mm; USB tongue X=0..15.1339 mm. "
+            else:
+                step_alignment_report += "WARNING: STEP substrate not identified; updated outline overlay could not replace old substrate. "
+        except Exception as outline_exc:
+            step_alignment_report += "WARNING: Updated PCB outline replacement failed: %s. " % str(outline_exc)
+
+        # Validate orientation and placement using several independent BOM/STEP anchors,
+        # not just the four navigation switches. BBox dimensions are approximate envelopes.
+        if step_alignment_ok:
+            anchor_specs = [
+                ("SW1_UP",     (89.6339, 12.0),  (6.0, 6.0, 5.0), 0.45),
+                ("SW2_DOWN",   (90.1339, 33.5),  (6.0, 6.0, 5.0), 0.45),
+                ("SW3_SELECT", (98.1339, 22.0),  (6.0, 6.0, 5.0), 0.45),
+                ("SW4_BACK",   (80.6339, 22.0),  (6.0, 6.0, 5.0), 0.45),
+                ("SW5_RESET",  (107.1339, 13.5), (4.2, 3.2, 1.5), 0.50),
+                ("BT1_CR2032", (99.1339, 18.0),  (16.0, 31.86, 5.08), 0.65),
+                ("U2_RTC",     (71.5289, 7.355), (7.874, 9.27, 6.98), 0.75),
+                ("U5_ESD",     (20.1339, 25.05), (2.8, 2.9, 1.55), 0.55),
+                ("DS1_OLED",   (35.1119, 30.73), (35.052, 35.556, 3.0), 0.75),
+                ("U1_ESP32",   (65.1339, 40.0),  (15.8, 13.4, 1.55), 0.75),
+                ("U3_REGULATOR", (30.1339, 7.0), (7.0, 6.5, 1.7), 0.75),
+                ("U4_LEVEL_SHIFT", (81.1339, 7.0), (4.9, 3.0, 1.1), 0.75),
+                ("D1_STATUS_LED", (54.6339, 3.5), (2.0, 1.25, 1.1), 0.75),
+            ]
+            anchor_results = []
+            for anchor_name, (tx, ty), expected_dims, tol in anchor_specs:
+                matched = False
+                for solid in pcb_shape.Solids:
+                    sb = solid.BoundBox
+                    cx = (sb.XMin + sb.XMax) / 2.0
+                    cy = (sb.YMin + sb.YMax) / 2.0
+                    dims = sorted([sb.XLength, sb.YLength, sb.ZLength])
+                    exp = sorted(expected_dims)
+                    if (abs(cx - tx) <= tol and abs(cy - ty) <= tol and
+                        all(abs(dims[i] - exp[i]) <= tol for i in range(3))):
+                        matched = True
+                        break
+                anchor_results.append((anchor_name, matched))
+            failed_anchors = [name for name, matched in anchor_results if not matched]
+            step_alignment_report += "BOM STEP anchors: %d/%d matched (%s). " % (
+                len(anchor_results) - len(failed_anchors), len(anchor_results),
+                ", ".join(name for name, matched in anchor_results if matched))
+            if failed_anchors:
+                step_alignment_ok = False
+                step_alignment_report += "WARNING: failed anchors: %s. STEP-based clearance audit is not release-valid. " % ", ".join(failed_anchors)
+            else:
+                step_alignment_report += "All selected BOM anchor envelopes match. "
+
+        pcb_reference_obj = make_feature(doc, "PCB_STEP_Reference",
+                    "VaultKey Rev E PCB + BOM components (STEP reference)",
+                    pcb_shape, reference_group, PCB_COLOR, 82)
+        bb = pcb_shape.BoundBox
+        App.Console.PrintMessage("Imported PCB STEP. Assembly BBox X %.2f..%.2f, Y %.2f..%.2f, Z %.2f..%.2f mm\n" %
+            (bb.XMin, bb.XMax, bb.YMin, bb.YMax, bb.ZMin, bb.ZMax))
+        App.Console.PrintMessage(step_alignment_report + "\n")
+    except Exception as exc:
+        pcb_shape = None
+        step_alignment_ok = False
+        step_alignment_report = "STEP import failed: %s" % str(exc)
+        App.Console.PrintWarning("Could not import PCB STEP reference: %s\n" % str(exc))
+
+if IMPORT_PCB_STEP and (pcb_reference_obj is None or not step_alignment_ok):
+    message = ("The selected STEP could not be imported and aligned to all required BOM anchors.\n\n"
+               "The Enclosure release candidate requires the BOM-aligned VaultKey_PCB_Assembly_RevE.step component assembly.\n"
+               "No outline-only or guessed-clearance model will be generated.")
+    try:
+        QtWidgets.QMessageBox.critical(get_main_window(), "VaultKey STEP validation failed", message)
+    except Exception:
+        App.Console.PrintError(message + "\n")
+    raise RuntimeError("VaultKey Enclosure stopped: valid, BOM-aligned component assembly is mandatory.")
+
+if pcb_reference_obj is None:
+    outline_points = [
+        (15.1339, 0.0), (115.6339, 0.0), (115.6339, 50.0), (15.1339, 50.0),
+        (15.1339, 31.0), (0.5, 31.0), (0.0, 30.5), (0.0, 19.5),
+        (0.5, 19.0), (15.1339, 19.0)
+    ]
+    pcb_outline_shape = polygon_prism_xy(outline_points,
+                                          PCB_FRONT_Z - PCB_THICKNESS,
+                                          PCB_THICKNESS)
+    pcb_reference_obj = make_feature(doc, "PCB_Outline_Reference",
+                    "VaultKey Rev E PCB outline only - no component clearance validation",
+                    pcb_outline_shape, reference_group, PCB_COLOR, 82)
+    if IMPORT_PCB_STEP:
+        step_alignment_report = "No STEP selected. Updated PCB outline reference created; BOM component clearance audit was skipped. Do not release for printing until rerun with the supplied STEP."
+
+# ============================================================================
+# FINAL DOCUMENT ORGANISATION / VISIBILITY
+# ============================================================================
+
+add_param(params, "App::PropertyString", "BoardRevision", "PCB", "Board revision represented", "Rev E current committed board")
+add_param(params, "App::PropertyString", "ManufacturingNote", "Manufacturing", "Prototype validation warning",
+          "Enclosure geometry aligned to the 15.1339 mm PCB tongue/body transition and narrow USB-only bulkhead pass-through; BOM component reference checked against the supplied STEP; FreeCAD macro execution and physical first-article validation remain required. See ReleaseStatus and ClearanceAudit.")
+
+# Clean exterior default: opaque housing; references/hardware are hidden but
+# remain in their dedicated groups for inspection when the user expands them.
+lid_obj.ViewObject.Transparency = 0
+pcb_reference_obj.ViewObject.Visibility = False
+usb_hood_obj.ViewObject.Visibility = True
+usb_backplate_obj.ViewObject.Visibility = True
+usb_spacer_obj.ViewObject.Visibility = True
+for obj in magnet_objects + screw_objects:
+    obj.ViewObject.Visibility = False
+
+# Provide a named note object with essential print/assembly guidance.
+notes_obj = doc.addObject("App::FeaturePython", "Manufacturing_Notes")
+notes_obj.Label = "READ ME - VaultKey Enclosure / Assembly Notes"
+add_param(notes_obj, "App::PropertyString", "USB", "Checks", "USB opening", "Case nose at X=12.0 mm preserves a 12.0 mm insertion projection. The latest PCB outline tongue/body transition is X=15.1339 mm, leaving 3.1339 mm of board support inside the case. The narrow 12.4 mm bulkhead slot clears the 12 mm-wide tongue. The custom metal guard is nominally 12.0 x 4.5 mm; the printed throat is 12.4 x 4.7 mm. Four 0.20 mm-oversized roof apertures align to the actual J1 pads (GND, D+, D-, VBUS). The 12.0 mm insertion projection is preserved; host receptacle compatibility remains first-article test. The metal protector has no guessed latch windows; check retention in the actual host receptacle before use. This is not USB-IF certified.")
+add_param(notes_obj, "App::PropertyString", "Reset", "Checks", "Reset access", "One 1.10 mm pinhole over SW5 at X=107.1339, Y=13.5; BOOT pads not exposed")
+add_param(notes_obj, "App::PropertyString", "Screws", "Checks", "PCB screws", "M2.5 x 6 mm pan-head self-tapping screws for plastic; reference head envelope Ø4.8 x 1.6 mm (confirm actual hardware); nominal pilot Ø2.0 x 4.4 mm deep with Ø2.45 x 0.45 mm lead-in. Use the supplied 1.8 / 2.0 / 2.2 mm pilot coupon; final pilot is selected from the actual screw and printer calibration.")
+add_param(notes_obj, "App::PropertyString", "Magnets", "Checks", "Magnet assembly", "8 x 4 x 2 mm magnets; verify polarity before adhesive")
+add_param(notes_obj, "App::PropertyString", "BatteryDoor", "Checks", "Battery door", "Flush underside cover; 1.05 mm recessed flange seat; 1.55 mm central plug; two relief-slot cantilever arms Ø11.25 mm at 0.15 mm nominal radial interference; 0.875 mm minimum STEP-envelope gap to the raised CR2032 holder; verify with supplied PLA fit coupon.")
+add_param(notes_obj, "App::PropertyString", "OLED", "Checks", "OLED window", "Separate removable 1.0 mm clear acrylic insert; verify actual thickness and press fit")
+add_param(notes_obj, "App::PropertyString", "Prototype", "Checks", "Prototype status", "Rev E enclosure geometry aligned to the 15.1339 mm board-body transition. STEP orientation is mirrored from KiCad -Y to +Y; component anchor checks include navigation buttons, reset, CR2032 holder, RTC, ESD, OLED, ESP32, regulator, level translator and status LED. STEP overlap diagnostics are not physical-fit certification; complete the first-article inspection before production.")
+add_param(notes_obj, "App::PropertyString", "BOMReviewed", "BOM Audit", "Repository BOM files reviewed", "VaultKey_USB_BOM.csv; latest VaultKey_USB.kicad_pcb; supplied updated VaultKey_USB.step. The checked-in all_positions CSV and manufacturing notes are stale relative to this board commit; current coordinates are taken directly from VaultKey_USB.kicad_pcb and checked against the supplied STEP.")
+add_param(notes_obj, "App::PropertyString", "BOMCoverage", "BOM Audit", "Mechanically relevant BOM coverage", "BT1 Keystone 1058 bottom CR2032 holder; DS1 Adafruit 1.3 inch SSD1306 no-mount-hole module on 8-pin header; J1 USB-A PCB edge; SW1-SW4 6x6x5 mm switches; SW5 reset; TP1 BOOT pads unexposed; U1 ESP32-S3-WROOM-1U; U2 DIP-8 RTC; U3 SOT-223 regulator; U4 TSSOP-8 level shifter; U5 bottom SOT-23-6 ESD; D1 status LED. No antenna provision is included per owner clarification; this assumes the external-antenna hardware is not fitted to this build.")
+add_param(notes_obj, "App::PropertyString", "Antenna", "BOM Audit", "Antenna accommodation", "No external antenna port, pigtail channel, or antenna mount included, per user clarification")
+add_param(notes_obj, "App::PropertyString", "USBMetalProtection", "USB Hardware", "Metal protector design", "Two-part custom protector: 0.25 mm stainless top hood with a 1.95 mm inner contact cavity, 0.25 mm side returns, and four contact windows aligned to J1; 0.25 mm stainless lower backing sheet; 0.45 mm non-conductive FR4/PET support shim. Overall nominal envelope 12.0 mm wide x 4.5 mm high; 12.0 mm exposed insertion length; rear capture ears seat in split case pockets. No retention/latch windows are guessed. Not an off-the-shelf USB connector shell and not USB-IF certified.")
+add_param(notes_obj, "App::PropertyString", "USBContactWindows", "USB Hardware", "Contact window alignment", "Four openings aligned to updated J1 placement: GND (X=6.0,Y=21.5,1.8x7.4); D+ (6.0,24.0,1.6x6.4); D- (6.0,26.0,1.6x6.4); VBUS (6.0,28.5,1.8x7.4), mm. Confirm pad/window alignment on the first article. Each is 0.40 mm larger than the actual PCB pad in plan (0.20 mm margin per edge). The four openings are mandatory for the female receptacle contacts to reach the PCB pads.")
+add_param(notes_obj, "App::PropertyString", "USBShieldGround", "USB Hardware", "Electrical bonding", "No USB shield ground pad/tab exists in the supplied PCB design. Metal protector is mechanical only and remains electrically unbonded; do not connect it to VBUS. Any deliberate chassis/ground bond requires a PCB revision and electrical/ESD review.")
+add_param(notes_obj, "App::PropertyString", "USBSupplierNotes", "USB Hardware", "Metal fabrication notes", "Fabricate top hood and backing sheet as separate 0.25 mm stainless parts; deburr and radius all insertion edges; target the USB-A nominal 12.00 x 4.50 mm external envelope within the host-interface tolerance; preserve 1.95 mm internal contact cavity; keep the four J1 contact windows aligned to the pad rectangles; apply 0.45 mm insulating shim below the PCB; do not add latch holes until checked against the actual host receptacle/gauge. Metal parts are not included in FDM STL exports.")
+add_param(notes_obj, "App::PropertyLength", "M25PilotDepth", "Fasteners", "M2.5 x 6 screw pilot depth", PLASTIC_SCREW_PILOT_DEPTH)
+add_param(notes_obj, "App::PropertyLength", "FloorRemainingAtPilot", "Fasteners", "Remaining floor thickness beneath pilot", pilot_floor_remaining)
+add_param(notes_obj, "App::PropertyString", "StepAlignment", "BOM Audit", "STEP alignment status", step_alignment_report)
+
+# Shape integrity and STEP-based interference diagnostics.
+# These checks are useful first-article screens, not GD&T or physical validation.
+geometry_lines = []
+geometry_items = [
+    ("Lower housing", base_shape), ("Upper lid", lid_shape),
+    ("OLED window", window_shape), ("Flush battery door", battery_door_shape),
+    ("LED light pipe", led_pipe_shape), ("USB metal top hood", usb_hood_shape),
+    ("USB metal lower backing sheet", usb_backplate_shape),
+    ("USB insulating spacer", usb_spacer_shape),
+    ("M2.5 pilot coupon", coupon_shape),
+    ("Magnet coupon", mag_coupon), ("Battery-door coupon", batt_coupon),
+]
+geometry_items.extend(("Button cap " + BUTTONS[i][0], obj.Shape)
+                      for i, obj in enumerate(button_cap_objects))
+for name, shape in geometry_items:
+    try:
+        valid = bool(shape.isValid()) and not shape.isNull() and shape.Volume > 0.01
+        bb = shape.BoundBox
+        line = "%s: %s; volume %.2f mm^3; bbox %.2f x %.2f x %.2f mm" % (
+            name, "VALID" if valid else "INVALID", shape.Volume,
+            bb.XLength, bb.YLength, bb.ZLength)
+        if not valid:
+            App.Console.PrintWarning(line + "\n")
+        geometry_lines.append(line)
+    except Exception as exc:
+        geometry_lines.append("%s: integrity check failed (%s)" % (name, str(exc)))
+
+add_param(notes_obj, "App::PropertyString", "GeometryIntegrity", "Manufacturing", "Native FreeCAD B-rep shape integrity checks", "\n".join(geometry_lines))
+
+clearance_lines = ["BOM clearance audit", step_alignment_report]
+if pcb_shape is not None and step_alignment_ok:
+    button_compound = Part.makeCompound([o.Shape for o in button_cap_objects])
+    for check_name, check_shape in [
+        ("Lower housing", base_shape),
+        ("Upper lid", lid_shape),
+        ("OLED acrylic window", window_shape),
+        ("Flush battery door", battery_door_shape),
+        ("Four functional button caps", button_compound),
+        ("Status LED light pipe", led_pipe_shape),
+        ("USB metal top hood", usb_hood_shape),
+        ("USB metal lower backing sheet", usb_backplate_shape),
+        ("USB insulating spacer", usb_spacer_shape),
+    ]:
+        try:
+            common_shape = check_shape.common(pcb_shape)
+            common_volume = common_shape.Volume if not common_shape.isNull() else 0.0
+            if common_volume > 0.05:
+                line = "%s: POTENTIAL INTERSECTION %.3f mm^3" % (check_name, common_volume)
+                App.Console.PrintWarning(line + "\n")
+            else:
+                line = "%s: no significant solid overlap (%.4f mm^3)" % (check_name, common_volume)
+                App.Console.PrintMessage(line + "\n")
+            clearance_lines.append(line)
+            try:
+                min_dist = check_shape.distToShape(pcb_shape)[0]
+                dline = "%s: minimum STEP assembly distance %.3f mm" % (check_name, min_dist)
+                clearance_lines.append(dline)
+            except Exception as dist_exc:
+                clearance_lines.append("%s: distance check unavailable (%s)" % (check_name, str(dist_exc)))
+        except Exception as exc:
+            line = "%s: check failed (%s)" % (check_name, str(exc))
+            App.Console.PrintWarning(line + "\n")
+            clearance_lines.append(line)
+else:
+    clearance_lines.append("STEP-based component clearance checks skipped or invalid: all nine anchor checks must pass.")
+
+add_param(notes_obj, "App::PropertyString", "ClearanceAudit", "BOM Audit", "STEP solid intersection and nearest-distance diagnostic", "\n".join(clearance_lines))
+add_param(notes_obj, "App::PropertyString", "DatumsAndClearances", "BOM Audit", "Critical geometric datums", "PCB front Z=%.2f mm; nominal board underside Z=%.2f mm; STEP substrate thickness measured 1.51 mm (nominal FR4 1.60 mm); battery-holder STEP underside after alignment is Z=%.3f mm; battery door plug top Z=%.2f mm; estimated minimum battery-holder/door plug vertical gap=%.3f mm; button nominal rest gap is 0.18 mm plus STEP model export offsets." % (PCB_FRONT_Z, PCB_FRONT_Z-PCB_THICKNESS, PCB_FRONT_Z+BATTERY_HOLDER_BOTTOM_OFFSET_FROM_PCB_FRONT, BATTERY_DOOR_PLUG_H, (PCB_FRONT_Z+BATTERY_HOLDER_BOTTOM_OFFSET_FROM_PCB_FRONT)-BATTERY_DOOR_PLUG_H))
+add_param(notes_obj, "App::PropertyString", "ReleaseStatus", "Manufacturing", "Release maturity", "MECHANICAL RELEASE CANDIDATE - not production-released until FreeCAD execution, physical first article, USB receptacle insertion test, screw torque/strip test, magnet retention test, acrylic retention test and snap-fit cycle test pass.")
+add_param(notes_obj, "App::PropertyString", "PrintProfile", "Manufacturing", "Suggested outsourced PLA profile", "PLA; baseline 0.4 mm nozzle; 0.20 mm layers; 0.45 mm line width; 4 perimeters; 5 top/bottom layers; 30% infill; 100% solid for local screw/magnet bosses if slicer modifiers are available. Print shop must confirm its own calibration and part orientation. Print pilot, magnet, battery and button coupons first.")
+
+for group in (base_group, lid_group, controls_group, service_group,
+              hardware_group, reference_group, test_group, usb_metal_group):
+    try:
+        group.Visibility = True
+    except Exception:
+        pass
+
+test_group.Visibility = False
+
+try:
+    doc.recompute()
+except Exception:
+    pass
+
+try:
+    Gui.activeDocument().activeView().viewAxonometric()
+    Gui.activeDocument().activeView().fitAll()
+except Exception:
+    pass
+
+
+# ============================================================================
+# OPTIONAL EXPORTS: FCStd + STEP assembly + separate printable STL parts
+# ============================================================================
+
+try:
+    answer = QtWidgets.QMessageBox.question(
+        get_main_window(),
+        "VaultKey Enclosure model generated",
+        "The current-board enclosure geometry has been generated.\n\n"
+        "Export a native FreeCAD document, assembly STEP and individual STL parts now?",
+        QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
+        QtWidgets.QMessageBox.Yes)
+except Exception:
+    answer = QtWidgets.QMessageBox.No
+
+if answer == QtWidgets.QMessageBox.Yes:
+    out_dir = QtWidgets.QFileDialog.getExistingDirectory(
+        get_main_window(), "Choose Enclosure release output folder", os.path.expanduser("~/Desktop"))
+    if out_dir:
+        try:
+            stl_dir = os.path.join(out_dir, "STL")
+            step_dir = os.path.join(out_dir, "STEP")
+            os.makedirs(stl_dir, exist_ok=True)
+            os.makedirs(step_dir, exist_ok=True)
+            doc.saveAs(os.path.join(out_dir, "VaultKey_Enclosure.FCStd"))
+            export_parts = ([base_obj, lid_obj] + button_cap_objects +
+                            [led_pipe_obj, battery_door_obj,
+                             coupon_obj, mag_coupon_obj, batt_coupon_obj,
+                             button_coupon_obj, button_test_cap_obj])
+            stl_filenames = {
+                "Lower_Housing": "Lower_Housing.stl",
+                "Upper_Lid": "Upper_Lid.stl",
+                "ButtonCap_UP": "Navigation_Button_UP.stl",
+                "ButtonCap_DOWN": "Navigation_Button_DOWN.stl",
+                "ButtonCap_SELECT": "Navigation_Button_SELECT.stl",
+                "ButtonCap_BACK": "Navigation_Button_BACK.stl",
+                "LED_Light_Pipe": "LED_Light_Pipe.stl",
+                "Battery_SnapFit_Door": "Battery_Access_Door.stl",
+                "Button_Guide_Test_Coupon": "Button_Guide_Fit_Coupon.stl",
+                "Button_Retention_Test_Cap": "Button_Retention_Test_Cap.stl",
+                "M25_Pilot_Test_Coupon": "M2_5_Pilot_Fit_Coupon.stl",
+                "Magnet_Pocket_Test_Coupon": "Magnet_Pocket_Fit_Coupon.stl",
+                "Battery_Door_Fit_Coupon": "Battery_Door_Fit_Coupon.stl",
+            }
+            for part_obj in export_parts:
+                export_name = stl_filenames.get(part_obj.Name, part_obj.Name + ".stl")
+                Mesh.export([part_obj], os.path.join(stl_dir, export_name))
+            # Full STEP assembly includes the board reference plus case parts and hardware references.
+            step_objects = ([base_obj, lid_obj] + button_cap_objects +
+                            [window_obj, led_pipe_obj, battery_door_obj,
+                             usb_hood_obj, usb_backplate_obj, usb_spacer_obj] +
+                            magnet_objects + screw_objects +
+                            ([pcb_reference_obj] if pcb_reference_obj is not None else []))
+            ImportGui.export(step_objects,
+                             os.path.join(step_dir, "VaultKey_Enclosure_Assembly.step"))
+            ImportGui.export([usb_hood_obj, usb_backplate_obj, usb_spacer_obj],
+                             os.path.join(step_dir, "VaultKey_USB_Protector_Assembly.step"))
+            ImportGui.export([usb_hood_obj],
+                             os.path.join(step_dir, "VaultKey_USB_Contact_Hood.step"))
+            ImportGui.export([usb_backplate_obj],
+                             os.path.join(step_dir, "VaultKey_USB_Backing_Plate.step"))
+            ImportGui.export([usb_spacer_obj],
+                             os.path.join(step_dir, "VaultKey_USB_Insulating_Spacer.step"))
+            ImportGui.export([window_obj],
+                             os.path.join(step_dir, "OLED_Acrylic_Window_1mm.step"))
+            App.Console.PrintMessage("VaultKey Enclosure exports written to: %s\n" % out_dir)
+            QtWidgets.QMessageBox.information(
+                get_main_window(), "VaultKey Enclosure exports complete",
+                "Saved editable FCStd, full assembly STEP, individual hardware STEP files, and printable STL parts to:\n" + out_dir)
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(
+                get_main_window(), "Export warning",
+                "The model was generated, but one or more exports failed:\n" + str(exc) +
+                "\n\nUse File > Save As and export parts manually if needed.")
+
+App.Console.PrintMessage("VaultKey Enclosure: current board placement, updated mounting pattern, USB bulkhead and metal contact windows rebuilt.\n")
+App.Console.PrintMessage("Screw references: M2.5 x %.1f mm under-head length; visual pan-head envelope Ø%.1f x %.1f mm.\n" % (SCREW_UNDERHEAD_LENGTH, SCREW_HEAD_D, SCREW_HEAD_T))
+App.Console.PrintMessage("USB-A metal protector: %.2f mm outer width x %.2f mm outer height; exposed insertion length %.2f mm; internal contact cavity %.2f mm; four pad windows.\n" %
+                          (USB_SHELL_OUTER_WIDTH,
+                           USB_SHELL_ROOF_OUTER_Z - USB_SHELL_BACKPLATE_Z_MIN,
+                           USB_SHELL_BODY_INSERTION, USB_SHELL_CAVITY_H))
+App.Console.PrintMessage("Reset: one %.2f mm pinhole at (%.2f, %.2f); BOOT openings removed.\n" %
+                          (RESET_HOLE_D, RESET_X, RESET_Y))
+App.Console.PrintMessage("M2.5 x 6 mm plastic screw pilot: %.2f mm deep, %.2f mm diameter; floor remaining %.2f mm. Verify with the actual screw.\n" %
+                          (PLASTIC_SCREW_PILOT_DEPTH, PLASTIC_SCREW_PILOT_D, pilot_floor_remaining))
+App.Console.PrintMessage("Battery door: flush underside panel, %.2f mm diameter x %.2f mm seat depth.\n" %
+                          (BATTERY_DOOR_RECESS_D, BATTERY_DOOR_RECESS_DEPTH))
+App.Console.PrintMessage("Battery cover outer face is coplanar with the lower housing underside (flush counterbore seat).\n")
+App.Console.PrintMessage("Button and M2.5 pilot test coupons are available in the Print_Test_Coupon group and STL exports.\n")
+App.Console.PrintWarning("Prototype only: STEP overlap checks are diagnostics, not physical-fit certification. Verify metal protector fabrication, USB receptacle mating/retention, insulating spacer, PLA button/battery flexures, screw fit and magnet polarity before use. Metal shell is mechanically protective, contains four pad-access windows, remains electrically unbonded, and is not USB-IF certified; host receptacle latch/retention must be tested.\n")

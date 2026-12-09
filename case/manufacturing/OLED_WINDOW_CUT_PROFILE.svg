@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="60mm" viewBox="0 0 80 60">
+<rect width="80" height="60" fill="white"/>
+<rect x="18" y="18" width="31.4" height="17.4" rx="1.1" ry="1.1" fill="none" stroke="#111" stroke-width="0.25"/>
+<g font-family="Arial" font-size="2.5" fill="#111">
+<text x="5" y="7" font-size="4" font-weight="bold">OLED WINDOW — LASER CUT</text>
+<text x="5" y="48">Material: clear acrylic / PMMA, 1.00 mm thick</text>
+<text x="5" y="52">Outside: 31.40 × 17.40 mm; corners R1.10 mm</text>
+<text x="5" y="56">Check fit and optical clearance against actual OLED before batch cutting.</text>
+</g>
+</svg>

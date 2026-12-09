@@ -1,0 +1,18 @@
+--- a/fabrication/assembly/VaultKey_USB_BOM.csv
++++ b/fabrication/assembly/VaultKey_USB_BOM.csv
+@@ -25,3 +25,15 @@
+ "U4","PCA9306","Package_SO:TSSOP-8_3x3mm_P0.65mm","Bidirectional I2C level translator, 3.3 V to 5 V","1",""
+ "U5","USBLC6-2SC6","Package_TO_SOT_SMD:SOT-23-6","USB ESD protection array","1",""
+ "X1","32.768kHz","Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm","RTC crystal","1",""
++MECH-001,LOWER_HOUSING,3DPrint:PLA,Lower enclosure housing; FDM printed in PLA per case/manufacturing/PRINT_SETTINGS.md,1,
++MECH-002,UPPER_LID,3DPrint:PLA,"Upper enclosure lid with OLED window seat, engraved VAULTKEY brand and control apertures",1,
++MECH-003,NAVIGATION_BUTTON_CAPS,3DPrint:PLA,"UP, DOWN, SELECT and BACK functional button caps",4,
++MECH-004,BATTERY_ACCESS_DOOR,3DPrint:PLA,Flush underside CR2032 battery service door with snap-fit flexures,1,
++MECH-005,LED_LIGHT_PIPE,3DPrint:PLA_Clear,Translucent light pipe for the status LED; clear filament optical performance is process-dependent,1,
++HWR-001,DISC_MAGNET_4x2,Magnet:NdFeB_Disc_4x2mm,Concealed neodymium disc magnets for the magnetic lid closure; pair and verify polarity before bonding,8,
++HWR-002,M2.5x6_SELF_TAPPING,Fastener:M2.5x6_PanHead,Pan-head plastic self-tapping screws for PCB mounting into PLA pilot bores; no brass inserts,4,
++OPT-001,OLED_WINDOW_1.0,Sheet:Clear_PMMA_1.0mm,Clear removable acrylic window; nominal cut size 31.40 x 17.40 mm with R1.1 mm corners,1,
++USB-001,USB_CONTACT_HOOD,SheetMetal:Stainless_0.25mm,Formed upper stainless contact hood with four individual contact windows; deburr and radius insertion edges,1,
++USB-002,USB_BACKING_PLATE,SheetMetal:Stainless_0.25mm,Lower stainless backing plate for the custom USB-A PCB tongue protector,1,
++USB-003,USB_INSULATING_SPACER,Sheet:FR4_or_PET_0.45mm,Non-conductive 0.45 mm insulating spacer between the PCB and metal backing plate,1,
++ADH-001,NON_CONDUCTIVE_ADHESIVE,Adhesive:NonConductive_Epoxy,Small amount of non-conductive adhesive to retain concealed magnets after polarity verification,1,
