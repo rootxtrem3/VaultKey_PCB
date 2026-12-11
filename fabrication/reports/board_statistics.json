@@ -1,30 +1,30 @@
 {
   "metadata": {
-    "date": "2026-11-12T22:41:40",
+    "date": "2026-12-11T21:06:52",
     "generator": "KiCad 10.0.8",
     "project": "VaultKey_USB",
     "board_name": "VaultKey_USB"
   },
   "board": {
     "has_outline": true,
-    "width": "112.5000 mm",
+    "width": "115.6339 mm",
     "height": "50.0000 mm",
-    "area": "5131.64 mm²",
-    "front_component_density": "19.03",
-    "back_component_density": "11.99",
-    "front_copper_area": "4581.581 mm²",
-    "back_copper_area": "4557.281 mm²",
-    "min_track_clearance": "0.2017 mm",
+    "area": "5168.014 mm²",
+    "front_component_density": "19.11",
+    "back_component_density": "12.01",
+    "front_copper_area": "4566.775 mm²",
+    "back_copper_area": "4546.662 mm²",
+    "min_track_clearance": "0.2000 mm",
     "min_track_width": "0.2000 mm",
     "min_drill_diameter": "0.3000 mm",
     "board_thickness": "1.6000 mm",
-    "front_footprint_area": "976.536 mm²",
-    "back_footprint_area": "615.476 mm²",
-    "front_footprint_density": "19.03",
-    "back_footprint_density": "11.99"
+    "front_footprint_area": "987.355 mm²",
+    "back_footprint_area": "620.435 mm²",
+    "front_footprint_density": "19.11",
+    "back_footprint_density": "12.01"
   },
   "pads": {
-    "through_hole": 28,
+    "through_hole": 30,
     "smd": 126,
     "connector": 0,
     "npth": 4,
@@ -32,7 +32,7 @@
     "press_fit": 0
   },
   "vias": {
-    "through": 37,
+    "through": 41,
     "blind": 0,
     "buried": 0,
     "micro": 0
@@ -49,19 +49,19 @@
       "total": 31
     },
     "unspecified": {
-      "front": 4,
+      "front": 5,
       "back": 0,
-      "total": 4
+      "total": 5
     },
     "total": {
-      "front": 35,
+      "front": 36,
       "back": 2,
-      "total": 37
+      "total": 38
     }
   },
   "drill_holes": [
     {
-      "count": 29,
+      "count": 34,
       "shape": "Round",
       "x_size": "0.3000 mm",
       "y_size": "0.3000 mm",
@@ -81,7 +81,7 @@
       "stop_layer": "B.Cu"
     },
     {
-      "count": 8,
+      "count": 10,
       "shape": "Round",
       "x_size": "0.8000 mm",
       "y_size": "0.8000 mm",
@@ -101,7 +101,7 @@
       "stop_layer": "B.Cu"
     },
     {
-      "count": 8,
+      "count": 7,
       "shape": "Round",
       "x_size": "0.4000 mm",
       "y_size": "0.4000 mm",

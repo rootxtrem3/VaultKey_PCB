@@ -7,7 +7,7 @@
 	(title_block
 		(title "VaultKey USB - ESP32-S3 Hardware Key")
 		(date "2026-11-11")
-		(rev "D")
+		(rev "E")
 		(company "VaultKey")
 		(comment 1 "112.5 x 50.0 mm USB-A dongle, 2-layer 1.6 mm FR4")
 		(comment 2 "Generated from generator/design.py")
@@ -8130,7 +8130,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "0c6de682-c777-51d1-a983-c5a9397e26a1")
 		(property "Reference" "R6"
 			(at 186.69 222.844 0)
@@ -8152,7 +8152,7 @@
 				)
 			)
 		)
-		(property "Footprint" "R_0805_2012Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 186.69 226.06 90)
 			(hide yes)
 			(show_name no)
@@ -8220,7 +8220,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "0eadfc87-eaa8-5d3b-9bad-4799d3961f87")
 		(property "Reference" "R1"
 			(at 330.2 114.894 0)
@@ -8242,7 +8242,7 @@
 				)
 			)
 		)
-		(property "Footprint" "R_0805_2012Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 330.2 118.11 90)
 			(hide yes)
 			(show_name no)
@@ -8310,7 +8310,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "10c687ec-4c81-53cc-a2fc-46165b5cbcff")
 		(property "Reference" "C2"
 			(at 119.38 132.42 0)
@@ -8332,7 +8332,7 @@
 				)
 			)
 		)
-		(property "Footprint" "C_1206_3216Metric"
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
 			(at 119.38 138.43 0)
 			(hide yes)
 			(show_name no)
@@ -8400,7 +8400,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "11f603ba-73d2-53f5-a78e-e7a623f46cc8")
 		(property "Reference" "C8"
 			(at 506.73 113.37 0)
@@ -8422,7 +8422,7 @@
 				)
 			)
 		)
-		(property "Footprint" "C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 506.73 119.38 0)
 			(hide yes)
 			(show_name no)
@@ -8567,7 +8567,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "1dbc0d13-fc39-5358-84a6-985a885190d5")
 		(property "Reference" "U2"
 			(at 443.23 67.65 0)
@@ -8589,7 +8589,7 @@
 				)
 			)
 		)
-		(property "Footprint" "DIP-8_W7.62mm"
+		(property "Footprint" "Package_DIP:DIP-8_W7.62mm"
 			(at 443.23 80.01 0)
 			(hide yes)
 			(show_name no)
@@ -8675,7 +8675,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "1fc816f9-018c-57da-9a32-e25973d13471")
 		(property "Reference" "C5"
 			(at 480.06 180.68 0)
@@ -8697,7 +8697,7 @@
 				)
 			)
 		)
-		(property "Footprint" "C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 480.06 186.69 0)
 			(hide yes)
 			(show_name no)
@@ -8765,7 +8765,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "222b6fdf-2ed5-5185-9c5f-d1690d46c19d")
 		(property "Reference" "F1"
 			(at 97.79 47.076 0)
@@ -8787,7 +8787,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Fuse_1206_3216Metric"
+		(property "Footprint" "Fuse:Fuse_1206_3216Metric"
 			(at 97.79 50.8 90)
 			(hide yes)
 			(show_name no)
@@ -8932,7 +8932,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "28530d6b-200a-5f36-b262-4d2cc76ba579")
 		(property "Reference" "C1"
 			(at 92.71 132.42 0)
@@ -8954,7 +8954,7 @@
 				)
 			)
 		)
-		(property "Footprint" "C_1206_3216Metric"
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
 			(at 92.71 138.43 0)
 			(hide yes)
 			(show_name no)
@@ -9101,7 +9101,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "2e20c04c-fd0c-5061-8f4e-93253609ac72")
 		(property "Reference" "U1"
 			(at 251.46 58.76 0)
@@ -9123,7 +9123,7 @@
 				)
 			)
 		)
-		(property "Footprint" "ESP32-S3-WROOM-1U"
+		(property "Footprint" "RF_Module:ESP32-S3-WROOM-1U"
 			(at 251.46 88.9 0)
 			(hide yes)
 			(show_name no)
@@ -9297,7 +9297,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "3377ceb3-5c5a-5d98-ba4c-b0a91fcfd5d8")
 		(property "Reference" "R2"
 			(at 347.98 114.894 0)
@@ -9319,7 +9319,7 @@
 				)
 			)
 		)
-		(property "Footprint" "R_0805_2012Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 347.98 118.11 90)
 			(hide yes)
 			(show_name no)
@@ -9387,7 +9387,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "41c52cd3-6d92-5be8-b636-e88ac406fc8b")
 		(property "Reference" "TP1"
 			(at 231.14 261.198 0)
@@ -9409,7 +9409,7 @@
 				)
 			)
 		)
-		(property "Footprint" "TestPoint_2Pads_Pitch2.54mm_Drill0.8mm"
+		(property "Footprint" "TestPoint:TestPoint_2Pads_Pitch2.54mm_Drill0.8mm"
 			(at 231.14 264.16 0)
 			(hide yes)
 			(show_name no)
@@ -9466,7 +9466,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "45b27443-138f-5593-bb7c-31839cf85cf5")
 		(property "Reference" "X1"
 			(at 416.56 113.37 0)
@@ -9488,7 +9488,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Crystal_SMD_3215-2Pin_3.2x1.5mm"
+		(property "Footprint" "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm"
 			(at 416.56 119.38 90)
 			(hide yes)
 			(show_name no)
@@ -9545,7 +9545,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "48aaa124-3a8e-5037-b46d-7c70ca5dab5c")
 		(property "Reference" "R3"
 			(at 367.03 114.894 0)
@@ -9567,7 +9567,7 @@
 				)
 			)
 		)
-		(property "Footprint" "R_0805_2012Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 367.03 118.11 90)
 			(hide yes)
 			(show_name no)
@@ -9635,7 +9635,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "51cdd2ef-0acf-5f66-baeb-d8646423c313")
 		(property "Reference" "U5"
 			(at 143.51 58.76 0)
@@ -9657,7 +9657,7 @@
 				)
 			)
 		)
-		(property "Footprint" "SOT-23-6"
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
 			(at 143.51 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -9737,7 +9737,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "52046594-a8a3-5f32-a6f9-53dc46306a83")
 		(property "Reference" "SW5"
 			(at 148.59 230.972 0)
@@ -9759,7 +9759,7 @@
 				)
 			)
 		)
-		(property "Footprint" "SW_Push_1P1T_NO_Vertical_Wuerth_434133025816"
+		(property "Footprint" "Button_Switch_SMD:SW_Push_1P1T_NO_Vertical_Wuerth_434133025816"
 			(at 148.59 236.22 0)
 			(hide yes)
 			(show_name no)
@@ -9816,7 +9816,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "520d2067-5f97-5e61-a42d-5f359fa21364")
 		(property "Reference" "U3"
 			(at 57.15 134.325 0)
@@ -9838,7 +9838,7 @@
 				)
 			)
 		)
-		(property "Footprint" "SOT-223-3_TabPin2"
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
 			(at 57.15 138.43 0)
 			(hide yes)
 			(show_name no)
@@ -9995,7 +9995,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "59639051-1a5a-5f84-a724-983d28aff220")
 		(property "Reference" "U4"
 			(at 443.23 171.79 0)
@@ -10017,7 +10017,7 @@
 				)
 			)
 		)
-		(property "Footprint" "TSSOP-8_3x3mm_P0.65mm"
+		(property "Footprint" "Package_SO:TSSOP-8_3x3mm_P0.65mm"
 			(at 443.23 186.69 0)
 			(hide yes)
 			(show_name no)
@@ -10169,7 +10169,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "68ce70ae-8f02-5df9-a608-a896529fb7ea")
 		(property "Reference" "R8"
 			(at 502.92 183.474 0)
@@ -10191,7 +10191,7 @@
 				)
 			)
 		)
-		(property "Footprint" "R_0805_2012Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 502.92 186.69 90)
 			(hide yes)
 			(show_name no)
@@ -10259,7 +10259,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "78fb369f-967a-5667-a447-aea6b5cba483")
 		(property "Reference" "C7"
 			(at 209.55 220.05 0)
@@ -10281,7 +10281,7 @@
 				)
 			)
 		)
-		(property "Footprint" "C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 209.55 226.06 0)
 			(hide yes)
 			(show_name no)
@@ -10349,7 +10349,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "7e1f84d2-5b93-5656-b4d8-af7c8911fc8b")
 		(property "Reference" "C6"
 			(at 295.91 137.5 0)
@@ -10371,7 +10371,7 @@
 				)
 			)
 		)
-		(property "Footprint" "C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 295.91 143.51 0)
 			(hide yes)
 			(show_name no)
@@ -10439,7 +10439,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "7f7dd2a4-a5f3-51de-a3f5-f90ea134d842")
 		(property "Reference" "R5"
 			(at 149.86 125.054 0)
@@ -10461,7 +10461,7 @@
 				)
 			)
 		)
-		(property "Footprint" "R_0805_2012Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 149.86 128.27 90)
 			(hide yes)
 			(show_name no)
@@ -10529,7 +10529,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "8e657f77-f66c-5428-8a02-a699f3759c8b")
 		(property "Reference" "C9"
 			(at 97.79 76.54 0)
@@ -10551,7 +10551,7 @@
 				)
 			)
 		)
-		(property "Footprint" "C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 97.79 82.55 0)
 			(hide yes)
 			(show_name no)
@@ -10619,7 +10619,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "931cfbcd-d26b-5951-94a5-677584af94cf")
 		(property "Reference" "R7"
 			(at 186.69 260.944 0)
@@ -10641,7 +10641,7 @@
 				)
 			)
 		)
-		(property "Footprint" "R_0805_2012Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 186.69 264.16 90)
 			(hide yes)
 			(show_name no)
@@ -10709,7 +10709,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "9882dc8b-8d34-544c-aa32-5c3eccf0380c")
 		(property "Reference" "SW3"
 			(at 100.33 230.972 0)
@@ -10731,7 +10731,7 @@
 				)
 			)
 		)
-		(property "Footprint" "SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm"
+		(property "Footprint" "Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm"
 			(at 100.33 236.22 0)
 			(hide yes)
 			(show_name no)
@@ -10788,7 +10788,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "9b253063-fca8-53db-b7b5-c99b027751b1")
 		(property "Reference" "SW1"
 			(at 50.8 230.972 0)
@@ -10810,7 +10810,7 @@
 				)
 			)
 		)
-		(property "Footprint" "SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm"
+		(property "Footprint" "Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm"
 			(at 50.8 236.22 0)
 			(hide yes)
 			(show_name no)
@@ -10867,7 +10867,7 @@
 		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "a9ab33fa-d80f-52a9-99f0-7ee53d5f0bb6")
 		(property "Reference" "H1"
 			(at 433.07 303.87 0)
@@ -10889,7 +10889,7 @@
 				)
 			)
 		)
-		(property "Footprint" "MountingHole_2.7mm_NPTH_Custom"
+		(property "Footprint" "VaultKey:MountingHole_2.7mm_NPTH_Custom"
 			(at 433.07 307.34 0)
 			(hide yes)
 			(show_name no)
@@ -10940,7 +10940,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "ca647911-ab61-593c-849b-879004937212")
 		(property "Reference" "R4"
 			(at 384.81 114.894 0)
@@ -10962,7 +10962,7 @@
 				)
 			)
 		)
-		(property "Footprint" "R_0805_2012Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 384.81 118.11 90)
 			(hide yes)
 			(show_name no)
@@ -11030,7 +11030,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "d154cf2a-d968-5c99-bb20-925e9642a5c0")
 		(property "Reference" "C4"
 			(at 471.17 113.37 0)
@@ -11052,7 +11052,7 @@
 				)
 			)
 		)
-		(property "Footprint" "C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 471.17 119.38 0)
 			(hide yes)
 			(show_name no)
@@ -11120,7 +11120,7 @@
 		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "d226978b-e6bb-5b8a-871c-084866905eb3")
 		(property "Reference" "H2"
 			(at 468.63 303.87 0)
@@ -11142,7 +11142,7 @@
 				)
 			)
 		)
-		(property "Footprint" "MountingHole_2.7mm_NPTH_Custom"
+		(property "Footprint" "VaultKey:MountingHole_2.7mm_NPTH_Custom"
 			(at 468.63 307.34 0)
 			(hide yes)
 			(show_name no)
@@ -11270,7 +11270,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "d763e289-7946-593f-b2f6-a02f9bb9a8aa")
 		(property "Reference" "SW2"
 			(at 50.8 263.992 0)
@@ -11292,7 +11292,7 @@
 				)
 			)
 		)
-		(property "Footprint" "SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm"
+		(property "Footprint" "Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm"
 			(at 50.8 269.24 0)
 			(hide yes)
 			(show_name no)
@@ -11349,7 +11349,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "da6d3b5f-d460-5f57-ad27-1ce11a37163b")
 		(property "Reference" "J1"
 			(at 57.15 56.22 0)
@@ -11371,7 +11371,7 @@
 				)
 			)
 		)
-		(property "Footprint" "VaultKey_USB_A_Male_PCB_Edge"
+		(property "Footprint" "VaultKey:VaultKey_USB_A_Male_PCB_Edge"
 			(at 57.15 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -11437,7 +11437,7 @@
 		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "dc8489aa-d37a-55da-89b5-d2e26689415d")
 		(property "Reference" "H4"
 			(at 433.07 335.62 0)
@@ -11459,7 +11459,7 @@
 				)
 			)
 		)
-		(property "Footprint" "MountingHole_2.7mm_NPTH_Custom"
+		(property "Footprint" "VaultKey:MountingHole_2.7mm_NPTH_Custom"
 			(at 433.07 339.09 0)
 			(hide yes)
 			(show_name no)
@@ -11510,7 +11510,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "e4969f81-cfc7-5459-8ad2-41acb7493736")
 		(property "Reference" "D1"
 			(at 171.45 122.26 0)
@@ -11532,7 +11532,7 @@
 				)
 			)
 		)
-		(property "Footprint" "LED_0805_2012Metric"
+		(property "Footprint" "LED_SMD:LED_0805_2012Metric"
 			(at 171.45 128.27 90)
 			(hide yes)
 			(show_name no)
@@ -11600,7 +11600,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "ef9eea6a-a6ae-520c-b349-fefd1777b5bf")
 		(property "Reference" "C3"
 			(at 295.91 43.52 0)
@@ -11622,7 +11622,7 @@
 				)
 			)
 		)
-		(property "Footprint" "C_1206_3216Metric"
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
 			(at 295.91 49.53 0)
 			(hide yes)
 			(show_name no)
@@ -11690,7 +11690,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "f5550387-5e24-5950-b453-4728eed8e6fc")
 		(property "Reference" "SW4"
 			(at 100.33 263.992 0)
@@ -11712,7 +11712,7 @@
 				)
 			)
 		)
-		(property "Footprint" "SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm"
+		(property "Footprint" "Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm"
 			(at 100.33 269.24 0)
 			(hide yes)
 			(show_name no)
@@ -11769,7 +11769,7 @@
 		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "f5db4012-f904-5261-af0c-5735f3d295fa")
 		(property "Reference" "H3"
 			(at 505.46 303.87 0)
@@ -11791,7 +11791,7 @@
 				)
 			)
 		)
-		(property "Footprint" "MountingHole_2.7mm_NPTH_Custom"
+		(property "Footprint" "VaultKey:MountingHole_2.7mm_NPTH_Custom"
 			(at 505.46 307.34 0)
 			(hide yes)
 			(show_name no)

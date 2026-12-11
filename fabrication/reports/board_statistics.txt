@@ -1,28 +1,28 @@
 PCB statistics report
 =====================
-- Date: Thu 12 Nov 2026 10:41:39 PM EAT
+- Date: Fri 11 Dec 2026 09:06:51 PM EAT
 - Project: VaultKey_USB
 - Board name: VaultKey_USB
 
 Board
 -----
-- Width: 112.5000 mm
+- Width: 115.6339 mm
 - Height: 50.0000 mm
-- Area: 5131.64 mm²
-- Front copper area: 4581.581 mm²
-- Back copper area: 4557.281 mm²
-- Min track clearance: 0.2017 mm
+- Area: 5168.014 mm²
+- Front copper area: 4566.775 mm²
+- Back copper area: 4546.662 mm²
+- Min track clearance: 0.2000 mm
 - Min track width: 0.2000 mm
 - Min drill diameter: 0.3000 mm
 - Board stackup thickness: 1.6000 mm
 
-- Front footprint area: 976.536 mm²
-- Back footprint area: 615.476 mm²
-- Front component density: 19.03 %
-- Back component density: 11.99 %
+- Front footprint area: 987.355 mm²
+- Back footprint area: 620.435 mm²
+- Front component density: 19.11 %
+- Back component density: 12.01 %
 Pads
 ----
-- Through hole: 28
+- Through hole: 30
 - SMD: 126
 - Connector: 0
 - NPTH: 4
@@ -31,7 +31,7 @@ Pads
 
 Vias
 ----
-- Through vias: 37
+- Through vias: 41
 - Blind vias: 0
 - Buried vias: 0
 - Micro vias: 0
@@ -43,17 +43,17 @@ Components
 |--------------|------------|-----------|-------|
 |THT:          |          2 |         0 |     2 |
 |SMD:          |         29 |         2 |    31 |
-|Unspecified:  |          4 |         0 |     4 |
-|Total:        |         35 |         2 |    37 |
+|Unspecified:  |          5 |         0 |     5 |
+|Total:        |         36 |         2 |    38 |
 
 Drill holes
 -----------
 
 | Count | Shape |    X Size |    Y Size | Plated | Via/Pad | Start Layer | Stop Layer |
 |-------|-------|-----------|-----------|--------|---------|-------------|------------|
-|    29 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Via |        F.Cu |       B.Cu |
+|    34 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Via |        F.Cu |       B.Cu |
 |    12 | Round | 0.3000 mm | 0.3000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
-|     8 | Round | 0.8000 mm | 0.8000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
+|    10 | Round | 0.8000 mm | 0.8000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
 |     8 | Round | 1.0000 mm | 1.0000 mm |    PTH |     Pad |        F.Cu |       B.Cu |
-|     8 | Round | 0.4000 mm | 0.4000 mm |    PTH |     Via |        F.Cu |       B.Cu |
+|     7 | Round | 0.4000 mm | 0.4000 mm |    PTH |     Via |        F.Cu |       B.Cu |
 |     4 | Round | 2.7000 mm | 2.7000 mm |   NPTH |     Pad |        F.Cu |       B.Cu |
